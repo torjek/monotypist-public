@@ -1,0 +1,72 @@
+---
+// Where Stripe sends the buyer after paying. Stripe does not hand the order code back in the redirect,
+// so this page reads the choice the shop saved in this browser (monotypist.order) just before the
+// buyer left for Stripe. Anyone can open this address, so it never says a payment arrived.
+import Base from '../layouts/Base.astro';
+import { options } from '../data/shop';
+---
+
+<Base title="Thank you" description="What happens after you order your MonoTypist.">
+  <section class="section thanks-section" aria-labelledby="thanks-h">
+    <div class="wrap">
+      <div class="grid fill">
+        <div class="span-6 thanks">
+          <h1 id="thanks-h">Thank you for ordering MonoTypist</h1>
+          <p>Stripe emails you the receipt. We then email you to confirm the options of your keyboard.</p>
+
+          <div class="thanks-order" data-thanks-order hidden>
+            <h2 class="t-label muted">The keyboard you chose</h2>
+            <ul class="rows">
+              {
+                options.map((o) => (
+                  <li>
+                    <span class="rows__name">{o.name}</span>
+                    <span class="rows__value" data-row={o.id} />
+                  </li>
+                ))
+              }
+              <li>
+                <span class="rows__name">Order code</span>
+                <span class="rows__value thanks-code" data-row="code" />
+              </li>
+            </ul>
+          </div>
+
+          <div class="btn-row">
+            <a class="btn btn--secondary" href="/learn/">Start the typing course</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <style is:global>
+    .thanks-section { height: auto; min-height: 100vh; min-height: 100svh; }
+    .thanks { display: flex; flex-direction: column; gap: var(--s-4); }
+    .thanks h1 { margin: 0; }
+    .thanks p { margin: 0; max-width: 46ch; }
+    .thanks-order h2 { margin: 0 0 var(--s-2); }
+    .thanks-code { font-family: var(--font-mono); }
+  </style>
+
+  <script>
+    import { options, ORDER_KEY, valueOf, type SavedOrder } from '../data/shop';
+
+    // The choice saved on this browser by the shop; nothing when the buyer paid on another device.
+    let saved: SavedOrder | null = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(ORDER_KEY) || 'null');
+    } catch {
+      saved = null;
+    }
+    const box = document.querySelector<HTMLElement>('[data-thanks-order]');
+    if (box && saved && typeof saved.code === 'string' && saved.choice) {
+      options.forEach((o) => {
+        const cell = box.querySelector(`[data-row="${o.id}"]`);
+        if (cell) cell.textContent = valueOf(saved!.choice, o.id).label;
+      });
+      box.querySelector('[data-row="code"]')!.textContent = saved.code;
+      box.hidden = false;
+    }
+  </script>
+</Base>

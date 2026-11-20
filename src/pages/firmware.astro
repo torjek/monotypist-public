@@ -1,0 +1,145 @@
+---
+// Firmware downloads, the flashing steps the owner uses (double-click reset, BLUEMICRO drive, drag the
+// file; a warning may pop up), and how to change a key with ZMK Studio. The pictures of the reset button
+// are crops of honlap/images/product_photos/PXL_20260927_152422736.jpg.
+import Base from '../layouts/Base.astro';
+import Keyboard from '../components/Keyboard.astro';
+import { firmware, settingsReset, releaseBase } from '../data/firmware';
+
+const img = '/img/product';
+const flash = [
+  'Connect the keyboard to your computer with a USB cable.',
+  'Double-click the reset button on the right side, next to the touchpad.',
+  'A drive called BLUEMICRO appears. Drag the .uf2 file onto it.',
+  'If a warning pops up, that is normal: click Cancel.',
+];
+const studio = [
+  'Connect the keyboard with a USB cable.',
+  'Open zmk.studio in Chrome or Edge, or the ZMK Studio desktop app, and connect to MonoTypist.',
+  'Pick a layer, click a key and choose what it sends.',
+  'Save. The change stays on the keyboard, and the key pressed with Space, Enter or Delete follows it.',
+];
+---
+
+<Base title="Firmware" description="Firmware files for MonoTypist in English, Danish and Hungarian, how to copy one onto the keyboard, and how to change a key with ZMK Studio.">
+  <section class="section fw-section" aria-labelledby="fw-h">
+    <div class="wrap">
+      <div class="grid fill hero-text">
+        <div class="span-5 split-col fw-col">
+          <div>
+            <h1 id="fw-h">Firmware for the MonoTypist keyboard</h1>
+            <p>MonoTypist runs ZMK. Pick the file for the language on your keycaps and copy it onto the keyboard.</p>
+          </div>
+
+          <ul class="rows fw-files">
+            {
+              firmware.map((f) => (
+                <li>
+                  <span class="rows__name">{f.name}</span>
+                  <a class="link fw-file" href={releaseBase + f.file} download>{f.file}</a>
+                </li>
+              ))
+            }
+            <li>
+              <span class="rows__name">{settingsReset.name}</span>
+              <a class="link fw-file" href={releaseBase + settingsReset.file} download>{settingsReset.file}</a>
+            </li>
+          </ul>
+
+          <ol class="fw-steps">
+            {flash.map((s, i) => <li><span class="step-num">{i + 1}</span><span>{s}</span></li>)}
+          </ol>
+          <p class="t-small fw-note">
+            The settings reset clears the stored Bluetooth pairings: flash it the same way, then your language file again.
+          </p>
+        </div>
+
+        <div class="frame frame--photo span-7 start-6 fw-photos">
+          <img
+            class="frame__img"
+            src={`${img}/reset-context.webp`}
+            alt="MonoTypist from the front left; the reset button sits in the right side wall, level with the touchpad"
+            width="1200"
+            height="960"
+            decoding="async"
+          />
+          <span class="fw-ring" aria-hidden="true"></span>
+          <span class="fw-zoom">
+            <img
+              src={`${img}/reset-zoom.webp`}
+              alt="Close-up of the reset button: a small black button sticking out of the right side wall"
+              width="800"
+              height="600"
+              loading="lazy"
+              decoding="async"
+            />
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section fw-section" id="studio" aria-labelledby="studio-h">
+    <div class="wrap">
+      <div class="grid fill">
+        <div class="span-5 split-col fw-col">
+          <div>
+            <h2 id="studio-h">Change a key with ZMK Studio</h2>
+            <p>No new firmware to copy: ZMK Studio changes keys over the USB cable, and the combos follow the change.</p>
+          </div>
+          <ol class="fw-steps">
+            {studio.map((s, i) => <li><span class="step-num">{i + 1}</span><span>{s}</span></li>)}
+          </ol>
+          <p><a class="link" href="https://zmk.studio/">Open ZMK Studio</a></p>
+        </div>
+        <div class="frame frame--fill span-7 start-6 fw-kb" data-visual data-layer="all">
+          <div class="fw-kb__in">
+            <Keyboard label="MonoTypist from above with every legend: the keys ZMK Studio can change" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <style is:global>
+    /* Each section one screen when it fits; on a phone it grows with what it holds. */
+    main > section.fw-section { height: auto; min-height: 100vh; min-height: 100svh; }
+    @media (max-width: 1023px) {
+      main > section.fw-section > .wrap > .grid.fill { height: auto; flex: none; }
+      main > section.fw-section .grid.fill > .frame { flex: none; }
+    }
+    .fw-col { gap: var(--s-4); }
+    .fw-col h1, .fw-col h2 { margin: 0 0 var(--s-3); }
+    .fw-col p { margin: 0; max-width: 46ch; }
+    @media (min-width: 1024px) { .fw-col h1 { font-size: clamp(40px, 3.6vw, 56px); } }
+    .fw-file { font-family: var(--font-mono); font-size: var(--t-small); }
+
+    .fw-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+    .fw-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+    .fw-steps li > span:last-child { padding-top: 5px; }
+    .fw-note { color: var(--ink); }
+
+    /* The whole keyboard, the reset button ringed, and the close-up in the lower left corner. */
+    /* The frame keeps the photograph's own shape, so nothing is cut off and the ring stays on the button. */
+    .fw-photos { position: relative; aspect-ratio: 1200 / 960; height: auto; align-self: center; overflow: hidden; }
+    .fw-photos > .frame__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .frame.fw-photos > .fw-ring {
+      position: absolute; left: 87.4%; top: 38.8%; width: 64px; height: 64px; translate: -50% -50%;
+      border: 3px solid var(--accent); border-radius: 50%; box-shadow: 0 0 0 2px rgb(0 0 0 / 0.35); pointer-events: none;
+    }
+    .frame.fw-photos > .fw-zoom {
+      position: absolute; left: var(--s-4); bottom: var(--s-4); width: 38%; aspect-ratio: 4 / 3; overflow: hidden;
+      border: 3px solid var(--accent); border-radius: var(--r-md); box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+    }
+    .fw-zoom > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    @media (max-width: 639px) {
+      .frame.fw-photos > .fw-ring { width: 40px; height: 40px; }
+      .frame.fw-photos > .fw-zoom { width: 46%; left: var(--s-2); bottom: var(--s-2); }
+    }
+
+    .fw-kb { display: flex; align-items: center; padding: var(--s-5); }
+    .fw-kb::before { display: none; }
+    .fw-kb__in { position: relative; width: 100%; aspect-ratio: 592 / 496; }
+    .fw-kb__in > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  </style>
+</Base>

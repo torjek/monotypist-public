@@ -1,0 +1,148 @@
+---
+// The layout editor: connect MonoTypist over the USB cable (Chrome and Edge), see what each key sends,
+// change the letter and symbol keys, save on the keyboard. The script is src/scripts/editor.ts; the rules
+// of what may change are in src/scripts/editor-model.ts.
+import Base from '../layouts/Base.astro';
+import Keyboard from '../components/Keyboard.astro';
+import { langs } from '../data/keyboard';
+
+const layers = [
+  { id: 'base', name: 'Base' },
+  { id: 'blue', name: 'Blue · Space' },
+  { id: 'red', name: 'Red · Enter' },
+  { id: 'orange', name: 'Orange · Delete' },
+];
+---
+
+<Base title="Layout editor" description="Change what every key of your MonoTypist does, from the browser, over the USB cable.">
+  <section class="section ed-section" aria-labelledby="ed-h" data-editor>
+    <div class="wrap">
+      <div class="section-head">
+        <h1 id="ed-h">Layout editor for the MonoTypist keyboard</h1>
+        <p>In Chrome or Edge, connect MonoTypist with a USB cable and change what any of its keys does, on each of the four layers. A change works at once; Save keeps it on the keyboard.</p>
+      </div>
+
+      <div class="grid fill">
+        <div class="frame frame--fill span-12 ed">
+          <div class="ed-bar">
+            <div class="tabs" role="tablist" aria-label="Legends" data-pick="lang">
+              {langs.map((l, i) => <button class="tab" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-value={l.id}>{l.name}</button>)}
+            </div>
+            <div class="tabs" role="tablist" aria-label="Layer" data-pick="layer">
+              {layers.map((l, i) => <button class="tab" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-value={l.id}>{l.name}</button>)}
+            </div>
+          </div>
+
+          <div class="ed-body">
+            <div class="ed-kb" data-ed-frame data-layer="base">
+              <Keyboard label="Your MonoTypist: each key shows what it sends on the chosen layer" />
+            </div>
+
+            <div class="ed-side">
+              {/* Before connecting: what to do, and the one button. */}
+              <div class="ed-start">
+                <p>Plug MonoTypist in with a USB cable, click Connect, then select MonoTypist in the list of USB devices your browser shows.</p>
+                <button class="btn btn--primary" type="button" data-ed-connect>Connect the keyboard</button>
+                <p class="t-small ed-no-usb">
+                  This browser cannot reach a keyboard over USB. Open this page in Chrome or Edge, or use the
+                  <a class="link" href="https://zmk.studio/download">ZMK Studio desktop app</a>.
+                </p>
+              </div>
+
+              {/* Connected: which keyboard, then the chosen key and what it can become. */}
+              <div class="ed-live">
+                <p class="ed-conn"><span class="ed-dot" aria-hidden="true"></span><span>Keyboard connected: <strong data-ed-device></strong></span><button class="ed-off link" type="button" data-ed-disconnect>Disconnect</button></p>
+              </div>
+              <p class="ed-status" role="status" data-ed-status></p>
+              <div class="ed-live ed-panel">
+                <div class="field">
+                  <label for="ed-key">Key</label>
+                  <select id="ed-key" data-ed-key></select>
+                </div>
+                <p class="t-small" data-ed-now></p>
+                <p class="t-small ed-warn" data-ed-warn hidden></p>
+                <div class="ed-groups">
+                  <h2 class="t-label muted">Characters</h2>
+                  <div class="ed-choices" role="group" aria-label="Characters" data-ed-chars></div>
+                  <h2 class="t-label muted">Other keys</h2>
+                  <div class="ed-choices ed-choices--words" role="group" aria-label="Other keys" data-ed-keys></div>
+                  <h2 class="t-label muted">More</h2>
+                  <div class="ed-choices ed-choices--words" role="group" aria-label="More" data-ed-other></div>
+                </div>
+              </div>
+              <div class="ed-live ed-actions">
+                <button class="btn btn--primary" type="button" data-ed-action="save" disabled>Save on the keyboard</button>
+                <button class="btn btn--secondary" type="button" data-ed-action="discard" disabled>Discard changes</button>
+                <button class="btn btn--secondary" type="button" data-ed-action="restore">Restore as delivered</button>
+                <button class="btn btn--secondary" type="button" data-ed-action="export">Export</button>
+                <button class="btn btn--secondary" type="button" data-ed-action="import">Import</button>
+                <input type="file" accept="application/json,.json" hidden data-ed-file />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <style is:global>
+    main > section.ed-section { height: auto; min-height: 100vh; min-height: 100svh; }
+    main > section.ed-section > .wrap > .grid.fill { height: auto; flex: none; }
+    main > section.ed-section .grid.fill > .frame--fill.ed { flex: none; height: auto; min-height: 0; }
+    /* Not connected: only the start box, centred in the side column. Connected: the rest. */
+    [data-editor]:not([data-connected]) .ed-live, [data-editor][data-connected] .ed-start { display: none; }
+    .ed-start { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-4); text-align: center; min-height: 100%; padding: var(--s-6) var(--s-4); }
+    .ed-start p { margin: 0; max-width: 40ch; }
+    .ed-no-usb { display: none; }
+    [data-no-usb] .ed-no-usb { display: block; }
+    [data-no-usb] [data-ed-connect] { display: none; }
+    .ed-conn { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-3) var(--s-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md); }
+    .ed-dot { width: 10px; height: 10px; border-radius: 50%; background: #2e8b57; box-shadow: 0 0 0 3px color-mix(in oklab, #2e8b57 25%, transparent); flex: none; }
+    .ed-off { margin-left: auto; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; color: var(--ink); }
+    .ed-warn { color: #9c1c30; }
+    .ed-groups { display: flex; flex-direction: column; gap: var(--s-2); max-height: 380px; overflow: auto; padding-right: 4px; }
+    .ed-groups h2 { margin: var(--s-2) 0 0; }
+    .ed-choices--words { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+    .ed-choices--words .ed-choice { font-size: var(--t-small); font-weight: 500; }
+
+    .ed { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--s-4); padding: var(--s-4); }
+    .ed::before { display: none; }
+    .ed-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); }
+    .ed-body { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 1024px) {
+      .ed-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+      .ed-section h1 { font-size: clamp(40px, 3.6vw, 56px); }
+    }
+    .ed-kb { position: relative; aspect-ratio: 592 / 496; }
+    .ed-kb > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    [data-connected] .ed-kb [data-key] { cursor: pointer; }
+    [data-connected] .ed-kb .kb-key[data-key]:hover > .kb-cap { fill: color-mix(in oklab, var(--accent) 40%, var(--k-cap)); }
+    [data-connected] .ed-kb .kb-hit:hover { fill: color-mix(in oklab, var(--accent) 60%, transparent); }
+    .ed-kb .kb-key.is-changed > .kb-cap, .ed-kb .kb-hit.is-changed { stroke: var(--accent); stroke-width: 4; paint-order: stroke; }
+    .ed-kb .kb-key.is-picked > .kb-cap { fill: var(--accent); stroke: var(--ink); stroke-width: 3; paint-order: stroke; }
+    .ed-kb .kb-hit.is-picked { fill: var(--accent); stroke: var(--ink); stroke-width: 2; }
+
+    .ed-side { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+    .ed-status { margin: 0; }
+    .ed-status:empty { display: none; }
+    .ed-status[data-kind='error'] { color: #9c1c30; }
+    .ed-panel { display: flex; flex-direction: column; gap: var(--s-3); }
+    .ed-panel p { margin: 0; }
+    .ed-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; padding: 2px; }
+    .ed-choice {
+      min-height: 44px; border: 1px solid var(--line-strong); border-radius: var(--r-sm, 6px); background: var(--bg); color: var(--ink);
+      font: 600 17px / 1 var(--font-text); cursor: pointer;
+    }
+    .ed-choice:hover { border-color: var(--ink); }
+    .ed-choice[data-stock] { box-shadow: inset 0 -3px 0 var(--line-strong); }
+    .ed-choice[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .ed-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    @media (max-width: 639px) {
+      .ed-start .btn { width: 100%; }
+    }
+  </style>
+
+  <script>
+    import '../scripts/editor';
+  </script>
+</Base>

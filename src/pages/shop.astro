@@ -1,0 +1,179 @@
+---
+// The shop: five choices beside the drawing of the keyboard, which takes the chosen housing colour,
+// keycaps and language. The order code under the choices follows every change.
+//
+// Before launch (paymentLink null in src/data/shop.ts) the button is the site's main action, "Join the
+// waitlist", and opens the home page's form with the same choices filled in. After launch it saves
+// the choice in the browser (for /thanks/) and opens the Stripe Payment Link with the order code.
+import Base from '../layouts/Base.astro';
+import Keyboard from '../components/Keyboard.astro';
+import { mainAction } from '../data/site';
+import { options, firstChoice, orderCode, waitlistUrl, paymentLink, price } from '../data/shop';
+
+const first = firstChoice();
+const buyLabel = 'Buy';
+const startLabel = paymentLink ? buyLabel : mainAction.label;
+const priceText = price ? new Intl.NumberFormat('en', { style: 'currency', currency: price.currency, maximumFractionDigits: 0 }).format(price.amount) : null;
+---
+
+<Base title="Build your keyboard" description="Pick the hand, housing, keycaps, language and switches of your MonoTypist and see it drawn as you choose.">
+  <section class="section shop-section" aria-labelledby="shop-h">
+    <div class="wrap">
+      <div class="grid fill shop hero-text" data-shop data-buy-label={buyLabel} data-wait-label={mainAction.label} data-link={paymentLink ?? ''}>
+        <div class="span-5 split-col shop-left">
+        <div class="shop-intro">
+          <h1 id="shop-h">Build your one-handed keyboard</h1>
+          <p>Five choices, 29 keys, built to order. Ordering is not open yet, so the button puts this keyboard on the waitlist.</p>
+        </div>
+
+
+        <form class="shop-form" data-shop-form>
+          {
+            options.map((o) => (
+              <fieldset class="pick">
+                <legend class="t-label muted">{o.name}</legend>
+                <div class="pick__row">
+                  {o.values.map((v, i) => (
+                    <label class="pick__opt">
+                      <input type="radio" name={o.id} value={v.form} checked={i === 0} data-code={v.code} data-soon={v.soon ? '' : undefined} data-lang={v.lang} data-housing={v.housing} />
+                      <span>{v.label}{v.note && <small>{v.note}</small>}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))
+          }
+
+          <div class="shop-total">
+            <div class="shop-code">
+              <span class="t-label muted" id="code-name">Order code</span>
+              <span class="shop-code__value" aria-labelledby="code-name" aria-live="polite" data-order-code>{orderCode(first)}</span>
+            </div>
+            {priceText && <span class="shop-price">{priceText}</span>}
+          </div>
+          <div class="btn-row">
+            <a class="btn btn--primary" href={waitlistUrl(first)} data-go>{startLabel}</a>
+          </div>
+        </form>
+        </div>
+
+        <div class="frame frame--fill span-7 start-6 shop-frame" data-visual data-housing="black" data-caps="detailed" data-layer="all">
+          <div class="shop-kb">
+            <Keyboard label="Your MonoTypist from above, drawn with the housing colour, keycaps and language you chose" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <style is:global>
+    /* One screen on a laptop: the words and the choices on the left, the drawing on the right. On a
+       phone: the words, the drawing, then the choices, so the drawing shows each change. */
+    /* The kit fixes a section's height; a phone needs the drawing and five rows of choices, so this one
+       is one screen when it fits and grows when it does not. */
+    main > section.shop-section { height: auto; min-height: 100vh; min-height: 100svh; }
+    @media (max-width: 1023px) {
+      main > section.shop-section > .wrap > .grid.fill { height: auto; flex: none; }
+    }
+    /* A split: the words and the choices in the kit's columns 1 to 5, the drawing in 6 to 12. On a phone
+       and a tablet the left column opens up, so the drawing comes between the words and the choices. */
+    .shop-intro h1 { margin: 0 0 var(--s-3); }
+    .shop-intro p { margin: 0; max-width: 46ch; }
+    .shop-frame { padding: var(--s-4); }
+    .shop-frame::before { display: none; }
+    .shop-kb { position: relative; width: 100%; aspect-ratio: 592 / 496; }
+    .shop-kb > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    @media (max-width: 1023px) {
+      .shop-left { display: contents; }
+      .shop-intro { order: 0; }
+      .grid.fill > .shop-frame { order: 1; flex: none; min-height: 0; }
+      .shop-form { order: 2; }
+    }
+    @media (min-width: 1024px) {
+      .shop-frame { display: flex; align-items: center; padding: var(--s-6); }
+      .shop-intro h1 { font-size: clamp(40px, 3.6vw, 56px); }
+    }
+
+    /* ---- the choices: a row of options each, the chosen one filled ---- */
+    .shop-form { display: flex; flex-direction: column; gap: var(--s-3); }
+    .pick { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .pick legend { padding: 0; margin-bottom: var(--s-2); }
+    .pick__row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    .pick__opt { position: relative; flex: 1 1 0; min-width: max-content; }
+    /* The radio button is a clear box over its label, so the kit's focus ring draws round the whole option. */
+    .pick__opt input { position: absolute; inset: 0; z-index: 1; margin: 0; appearance: none; background: transparent; border: 0; border-radius: var(--r-btn); cursor: pointer; }
+    .pick__opt span {
+      display: flex; align-items: baseline; justify-content: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-4);
+      align-content: center; flex-wrap: wrap; border: 1px solid var(--line-strong); border-radius: var(--r-btn);
+      font: 500 var(--t-small) / 1.2 var(--font-text); color: var(--ink); background: var(--bg);
+      transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+      padding-block: 12px;
+    }
+    .pick__opt small { font-size: var(--t-label); color: var(--muted); }
+    .pick__opt:hover span { border-color: var(--ink); }
+    .pick__opt input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .pick__opt input:checked + span small { color: color-mix(in oklab, var(--bg) 75%, var(--ink)); }
+
+    .shop-total { display: flex; align-items: end; justify-content: space-between; gap: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--line); }
+    .shop-code { display: flex; flex-direction: column; gap: var(--s-1); }
+    .shop-code__value { font: 500 22px / 1.2 var(--font-mono); letter-spacing: 0.02em; }
+    .shop-price { font: var(--display-weight) 28px / 1 var(--font-display); }
+    .shop-form .btn-row { margin-top: var(--s-1); }
+    @media (max-width: 639px) {
+      .shop-code__value { font-size: 18px; }
+      .shop-form .btn { width: 100%; }
+    }
+  </style>
+
+  <script>
+    import { board } from '../scripts/board';
+    import { options, orderCode, waitlistUrl, canBuy, paymentLink, ORDER_KEY, type Choice } from '../data/shop';
+
+    const shop = document.querySelector<HTMLElement>('[data-shop]');
+    if (shop) {
+      const form = shop.querySelector<HTMLFormElement>('[data-shop-form]')!;
+      const frame = shop.querySelector<HTMLElement>('.shop-frame')!;
+      const codeEl = shop.querySelector<HTMLElement>('[data-order-code]')!;
+      const go = shop.querySelector<HTMLAnchorElement>('[data-go]')!;
+      const keys = board(frame);
+
+      // A link from elsewhere may name the choices, the same way the waitlist form reads them.
+      const asked = new URLSearchParams(location.search);
+      options.forEach((o) => {
+        const want = asked.get(o.id);
+        const input = want && form.querySelector<HTMLInputElement>(`input[name="${o.id}"][value="${CSS.escape(want)}"]`);
+        if (input) input.checked = true;
+      });
+
+      const read = () => Object.fromEntries(options.map((o) => [o.id, (form.elements.namedItem(o.id) as RadioNodeList).value])) as Choice;
+      const picked = (id: string) => form.querySelector<HTMLInputElement>(`input[name="${id}"]:checked`)!;
+
+      function update() {
+        const choice = read();
+        const code = orderCode(choice);
+        frame.dataset.housing = picked('housing').dataset.housing ?? 'black';
+        frame.dataset.caps = choice.keycaps;
+        keys.relabel((picked('legends').dataset.lang ?? 'us') as 'us' | 'da' | 'hu');
+        codeEl.textContent = code;
+        const buy = canBuy(choice);
+        go.textContent = buy ? shop!.dataset.buyLabel! : shop!.dataset.waitLabel!;
+        go.href = buy ? `${paymentLink}?client_reference_id=${encodeURIComponent(code)}` : waitlistUrl(choice);
+      }
+
+      // Buying: keep the choice for /thanks/ (Stripe does not hand it back), then go to Stripe.
+      go.addEventListener('click', () => {
+        const choice = read();
+        if (!canBuy(choice)) return;
+        try {
+          localStorage.setItem(ORDER_KEY, JSON.stringify({ code: orderCode(choice), choice, time: Date.now() }));
+        } catch {
+          /* storage switched off: /thanks/ then shows the plain thank-you */
+        }
+      });
+
+      form.addEventListener('change', update);
+      form.addEventListener('submit', (e) => e.preventDefault());
+      update();
+    }
+  </script>
+</Base>

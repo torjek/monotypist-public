@@ -1,0 +1,21 @@
+{
+  "name": "monotypist-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@zmkfirmware/zmk-studio-ts-client": "0.0.18",
+    "astro": "^7.4.11"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "devDependencies": {
+    "run-script-os": "1.1.6"
+  }
+}

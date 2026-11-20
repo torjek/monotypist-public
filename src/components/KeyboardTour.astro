@@ -1,0 +1,492 @@
+---
+// The home page section "How one hand types a full keyboard": five steps that play one after the
+// other, each with two sentences and a moving drawing. Steps 1 to 4 press keys on the drawing and
+// show what gets typed, one layer at a time; step 5 types a sentence and a line of C with all of
+// them. Then it starts again. Apart from the steps, "Try it yourself" hands the drawing to the
+// visitor's own keyboard.
+//
+// Everything drawn comes from src/data/keyboard.ts; the keyboard itself is src/components/Keyboard.astro.
+// The words and the steps are in `steps` below; what the keys do in each step, and the lines step 5
+// types, are in the script at the foot of this file.
+//
+// Motion rules kept here: one loop runs at a time, it starts when the page loads, the round button
+// in the corner pauses it, and visitors who turn motion off get each step as a still picture and
+// choose the steps themselves.
+import Keyboard from './Keyboard.astro';
+import { langs } from '../data/keyboard';
+
+const steps = [
+  {
+    id: 'press',
+    label: 'Press a key',
+    short: 'Key',
+    text: 'Press a key and it types the black letter printed on it, as on any keyboard.',
+  },
+  {
+    id: 'space',
+    label: 'Press/hold Space',
+    short: 'Space',
+    text: 'Hold Space, or press it together with a key, and the key types its blue legend.',
+  },
+  {
+    id: 'enter',
+    label: 'Press/hold Enter',
+    short: 'Enter',
+    text: 'Hold or press Enter with a key for the red legends: a number pad, with 4, 5 and 6 on the home row.',
+  },
+  {
+    id: 'delete',
+    label: 'Press/hold Delete',
+    short: 'Delete',
+    text: 'Hold or press Delete with a key for the orange symbols. Tapped alone, a thumb key does what its name says.',
+  },
+  {
+    id: 'text',
+    label: 'Type a line',
+    short: 'Text',
+    text: 'Together the four layers type sentences and code: the thumb presses Space, Enter or Delete with the key.',
+  },
+];
+
+const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="3.25" width="2.75" height="9.5" rx="0.9"/><rect x="9" y="3.25" width="2.75" height="9.5" rx="0.9"/></svg>';
+---
+
+<section class="section" id="layout" aria-labelledby="layout-h">
+  <div class="wrap">
+    <div class="section-head section-head--row">
+      <div>
+        <h2 id="layout-h">How one hand types a full keyboard</h2>
+        <div class="tour-texts">
+          {
+            steps.map((s, i) => (
+              <p id={`tour-text-${s.id}`} role="tabpanel" aria-labelledby={`tour-tab-${s.id}`} hidden={i > 0}>
+                {s.text}
+              </p>
+            ))
+          }
+        </div>
+      </div>
+      <div class="tabs tour-steps" role="tablist" aria-label="Steps" data-tour-steps>
+        {
+          steps.map((s, i) => (
+            <button class="tab" type="button" role="tab" id={`tour-tab-${s.id}`} aria-selected={i === 0 ? 'true' : 'false'} aria-controls={`tour-text-${s.id}`} data-step={s.id} data-short={s.short}>
+              <span>{s.label}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="grid fill">
+      <div class="frame frame--fill span-12 tour" data-visual data-tour data-step="press" data-layer="base">
+        <div class="tabs tour-langs" role="tablist" aria-label="Legends" data-tour-langs>
+          {
+            langs.map((l, i) => (
+              <button class="tab" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} aria-label={l.name} data-lang={l.id} data-short={l.id === 'us' ? 'EN' : l.id.toUpperCase()}>
+                <span>{l.name}</span>
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="tour-screen">
+          <div class="tour-line"><span class="tour-typed" data-typed></span><span class="tour-caret" aria-hidden="true"></span></div>
+        </div>
+
+        <div class="tour-kb" tabindex="0" role="application" aria-label="Keyboard drawing. Type on your own keyboard to see the keys behind each character; Escape returns to the tour.">
+          <Keyboard />
+        </div>
+
+        <div class="tour-try">
+          <p class="t-small">Type on your own keyboard and the drawing shows the MonoTypist keys behind each character.</p>
+          <button class="btn btn--secondary btn--sm" type="button" aria-pressed="false" data-tour-try>Try it yourself</button>
+        </div>
+
+        <button class="loop-pause" type="button" aria-label="Pause animation" title="Pause animation" data-tour-pause set:html={pauseIcon} />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  /* ---- the head: the step texts share one place, the steps sit in one row ---- */
+  /* Every step's text lies in the same grid cell, so the tallest one sets the height and the
+     drawing below never moves when the step changes. */
+  .tour-texts { display: grid; }
+  .tour-texts > [role='tabpanel'] { grid-area: 1 / 1; }
+  .tour-texts > [role='tabpanel'][hidden] { display: block !important; visibility: hidden; }
+  /* The five steps in one row: short names on a phone, full ones from a tablet up. */
+  .tabs.tour-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; max-width: none; } /* the kit caps every block in this heading at 760px */
+  .tour-steps .tab { position: relative; white-space: nowrap; padding: 0 var(--s-2); overflow: hidden; }
+  @media (max-width: 767px) {
+    .tour-steps .tab > span { display: none; }
+    .tour-steps .tab::before { content: attr(data-short); }
+  }
+  @media (max-width: 639px) {
+    /* Tighter, and the words one size down, so the heading, the steps and the drawing share one screen. */
+    #layout .section-head--row { gap: var(--s-3); }
+    #layout .section-head p { font-size: var(--t-body); }
+  }
+  @media (min-width: 1024px) {
+    /* The heading across the top, the step's words under it on the left, the steps on the right. */
+    #layout .section-head--row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-4) var(--s-6); align-items: start; }
+    #layout .section-head--row > div:first-child { display: contents; }
+    #layout .section-head--row h2 { grid-column: 1 / -1; }
+    .tabs.tour-steps { width: auto; grid-template-columns: repeat(5, auto); }
+    .tour-steps .tab { padding: 0 var(--s-3); }
+  }
+  /* While the steps play on their own, a thin line along the foot of the step shows how far it has got. */
+  .tour-steps .tab::after {
+    content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+    background: var(--accent); transform: scaleX(0); transform-origin: left;
+  }
+  .tour-steps.is-running .tab[aria-selected='true']::after { animation: tour-run var(--step-ms, 6000ms) linear forwards; }
+  .tour-steps.is-paused .tab[aria-selected='true']::after { animation-play-state: paused; }
+  @keyframes tour-run { to { transform: scaleX(1); } }
+  /* While the visitor types, no step is playing. */
+  /* (The kit's motion script draws the selected tab's dark pill as a separate element, .m-tab-ind.) */
+  #layout .tour-steps[data-off] .tab[aria-selected='true'] { background: transparent; color: var(--muted); border-color: var(--line); transition: none; }
+  #layout .tour-steps[data-off] > .m-tab-ind { visibility: hidden; }
+
+  /* ---- the frame: language switch and typed text beside or above the drawing, "try it" below ---- */
+  .tour {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+    align-items: stretch; justify-content: stretch; gap: var(--s-3); padding: var(--s-4);
+  }
+  .tour::before { display: none; }
+  .tour-langs { grid-area: 1 / 1; flex-wrap: nowrap; align-self: center; }
+  .tour-screen { grid-area: 1 / 2; }
+  .tour-kb { grid-area: 2 / 1 / 3 / 3; min-height: 0; }
+  .tour-try { grid-area: 3 / 1 / 4 / 3; }
+  .tour .loop-pause[hidden] { display: none; }
+  @media (max-width: 639px) {
+    /* On a phone the drawing sets the frame's height, the same for every step. */
+    #layout .grid.fill > .tour { flex: 1 0 auto; }
+    .tour { padding: var(--s-3); gap: var(--s-2); }
+    .tour-kb { aspect-ratio: 592 / 496; }
+    .tour-langs .tab { padding: 0 var(--s-3); }
+    .tour-langs .tab > span { display: none; }
+    .tour-langs .tab::after { content: attr(data-short); }
+  }
+  @media (min-width: 1024px) {
+    .tour { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-4) var(--s-5); padding: var(--s-5); }
+    .tour-langs { justify-self: start; }
+    .tour-screen { grid-area: 2 / 1; }
+    .tour-kb { grid-area: 1 / 2 / 4 / 3; }
+    .tour-try { grid-area: 3 / 1; }
+  }
+
+  /* ---- what gets typed ---- */
+  .tour-screen {
+    display: flex; align-items: center; justify-content: center; min-height: 44px; overflow: hidden;
+    background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md);
+    font-family: var(--font-mono); font-size: 22px; font-weight: 500; line-height: 1.15; color: var(--ink);
+  }
+  .tour-line { white-space: pre; }
+  .tour-typed { transition: opacity 300ms ease-out; }
+  .tour-typed.is-dim { opacity: 0.25; }
+  .tour-caret { display: inline-block; vertical-align: -0.12em; width: 0.09em; height: 1.05em; margin-left: 0.08em; background: var(--ink); }
+  .tour[data-try] .tour-typed:empty::before { content: 'Type on your keyboard'; color: var(--muted); font-family: var(--font-text); font-size: max(14px, 0.45em); }
+  .tour:has(.tour-kb:focus) .tour-screen { border-color: var(--ink); }
+  @media (min-width: 640px) { .tour-screen { font-size: 28px; } }
+  @media (min-width: 1024px) { .tour-screen { font-size: clamp(40px, 4.4vw, 64px); } }
+  /* A sentence, a line of code or the visitor's own typing: one line on a phone, whose start slides
+     out at the left; on a laptop, smaller letters that wrap from the top left. */
+  .tour[data-long] .tour-screen { justify-content: flex-end; }
+  @media (min-width: 1024px) {
+    .tour[data-long] .tour-screen { align-items: flex-start; justify-content: flex-start; padding: var(--s-4); font-size: clamp(24px, 2.1vw, 34px); }
+    .tour[data-long] .tour-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+  }
+
+  /* ---- try it yourself ---- */
+  .tour-try { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line); }
+  .tour-try p { margin: 0; max-width: 46ch; }
+  .tour-try .btn { flex: none; }
+  @media (max-width: 1023px) {
+    .tour-try { padding-right: 52px; } /* the pause button's corner */
+  }
+  @media (max-width: 639px) {
+    /* The button's words say it; the drawing keeps the room, and the frame stays within one screen. */
+    .tour-try p { display: none; }
+    .tour-try { justify-content: flex-start; padding-top: 0; border-top: 0; }
+    .tour-try .btn { height: 32px; }
+  }
+  @media (min-width: 1024px) {
+    /* Under the typed text; the pause button keeps the frame's corner. */
+    .tour-try { flex-direction: column; align-items: flex-start; gap: var(--s-2); }
+  }
+
+  /* ---- the keyboard ---- */
+  .tour-kb { position: relative; border-radius: var(--r-md); }
+  .tour-kb > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tour-kb:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+  .tour[data-try] .kb-key[data-key]:not([data-key='ctrl'], [data-key='alt']) { cursor: pointer; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tour-typed { transition: none; }
+    .tour-steps .tab::after { display: none; }
+  }
+</style>
+
+<script>
+  import { legends, thumbLayer, keyFor, thumbFor } from '../data/keyboard';
+  import { offerStandin } from '../data/site';
+  import { board } from '../scripts/board';
+  import { typer } from '../scripts/typer';
+
+  // What step 5 types: a sentence in the language of the legends, then a line of C. Every character
+  // must be on the keycaps of that language (Danish has no "{", Hungarian no ";").
+  const SENTENCE = {
+    us: 'Meet me at 7:30, ok?',
+    da: 'Vi ses på fredag kl. 7:30!',
+    hu: 'Találkozunk 7:30-kor!',
+  };
+  const CODE = '#include <stdio.h>\nint main(void)';
+  const SHIFT = 18; // the block key that holds Shift
+
+  const frame = document.querySelector('[data-tour]');
+  if (frame) {
+    const stepTabs = document.querySelector('[data-tour-steps]');
+    const langTabs = frame.querySelector('[data-tour-langs]');
+    const kb = frame.querySelector('.tour-kb');
+    const typedEl = frame.querySelector('[data-typed]');
+    const screen = frame.querySelector('.tour-screen');
+    const pauseBtn = frame.querySelector('[data-tour-pause]');
+    const tryBtn = frame.querySelector('[data-tour-try]');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const wide = matchMedia('(min-width: 1024px)');
+    const keys = board(frame);
+    const PAUSE = pauseBtn.innerHTML;
+    const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.25 3.7v8.6c0 .62.68 1 1.2.66l6.5-4.3c.47-.31.47-1 0-1.32l-6.5-4.3c-.52-.34-1.2.04-1.2.66Z"/></svg>';
+    const order = [...stepTabs.querySelectorAll('[data-step]')].map((t) => t.dataset.step);
+
+    let lang = 'us';
+    let step = 'press';
+    let paused = false;
+    let trying = false;
+    let frames = []; // the running step: [milliseconds, picture]
+    let at = 0;
+    let timer = 0;
+    let running = false;
+
+    // A phone shows one line: the last one.
+    const visible = (text) => (wide.matches ? text : text.slice(text.lastIndexOf('\n') + 1));
+
+    // Draws one picture of the keyboard: the layer in use, the thumb key held, the keys down, the typed text.
+    function show(s) {
+      frame.dataset.layer = s.layer;
+      keys.show(s);
+      typedEl.textContent = visible(s.text);
+      typedEl.classList.toggle('is-dim', !!s.dim);
+    }
+
+    // Turns a short script into the pictures of one step. The first picture is the empty start; the
+    // last one is the finished step, shown alone when motion is off or the steps are paused.
+    //   ['key', k]            press block key k on the layer of the thumb key held
+    //   ['hold', thumb]       hold a thumb key;  ['release']  let it go
+    //   ['both', thumb, k]    a thumb key and a key together
+    //   ['type', text]        type a text, choosing each character's key and thumb key
+    //   ['clear']             dim the text, then empty the line;  ['rest', ms]  wait
+    function build(rest, ops) {
+      const out = [];
+      let held = null;
+      let text = '';
+      const add = (ms, extra) => out.push([ms, { layer: held ? thumbLayer[held] : rest, held, text, down: [], dim: false, ...extra }]);
+      // The character block key k types on a layer; letters come out in lower case.
+      const letter = (k, layer) => {
+        const s = legends[lang][layer][k] || '';
+        return s.length === 1 ? s.toLowerCase() : s;
+      };
+      add(500);
+      for (const [op, a, b] of ops) {
+        if (op === 'clear') { add(350, { dim: true }); text = ''; add(400); }
+        else if (op === 'hold') { held = a; add(480); }
+        else if (op === 'release') { held = null; add(700); }
+        else if (op === 'key') { text += letter(a, held ? thumbLayer[held] : 'base'); add(170, { down: [a] }); add(330); }
+        else if (op === 'both') { held = a; text += letter(b, thumbLayer[a]); add(1700, { down: [b] }); held = null; }
+        else if (op === 'rest') add(a);
+        else if (op === 'type') {
+          for (const c of a) {
+            if (c === ' ' || c === '\n') {
+              const thumb = c === ' ' ? 'space' : 'enter';
+              add(120, { held: thumb, layer: rest });
+              text += c;
+              add(c === ' ' ? 90 : 420);
+              continue;
+            }
+            // The thumb key goes down together with the key, and both come up together.
+            const spot = keyFor(lang, c);
+            if (!spot) continue; // not on this language's keycaps
+            const thumb = thumbFor(spot.slot);
+            const upper = c !== c.toLowerCase();
+            text += c;
+            add(thumb ? 170 : 140, { held: thumb, layer: thumb ? thumbLayer[thumb] : rest, down: upper ? [SHIFT, spot.k] : [spot.k] });
+            add(110);
+          }
+        }
+      }
+      return out;
+    }
+
+    // Block keys by number: 13 A, 14 R, 15 S, 16 T, 17 D, 10 P, 21 C.
+    const stories = {
+      press: () => build('base', [['key', 21], ['key', 13], ['key', 14], ['rest', 2200]]),
+      space: () => build('all', [['hold', 'space'], ['key', 17], ['key', 14], ['release'], ['rest', 1500]]),
+      enter: () => build('all', [['hold', 'enter'], ['key', 14], ['key', 21], ['rest', 2200]]),
+      delete: () => build('all', [['hold', 'delete'], ['key', 14], ['key', 10], ['key', 15], ['rest', 2200]]),
+      text: () => build('all', [['type', SENTENCE[lang]], ['rest', 2000], ['clear'], ['type', CODE], ['rest', 2600]]),
+    };
+
+    // ---- the steps play one after the other ----
+    function tick() {
+      if (!running) return;
+      if (at >= frames.length) { advance(); return; }
+      const [ms, picture] = frames[at++];
+      show(picture);
+      timer = setTimeout(tick, ms);
+    }
+    function stop() { running = false; clearTimeout(timer); }
+    function play(delay) {
+      stop();
+      stepTabs.classList.toggle('is-paused', paused);
+      if (paused || trying || still.matches || !frames.length) return;
+      running = true;
+      timer = setTimeout(tick, delay);
+    }
+    // Shows the progress line on the step now selected, restarted.
+    function runLine(on) {
+      stepTabs.classList.remove('is-running');
+      if (!on) return;
+      void stepTabs.offsetWidth;
+      stepTabs.classList.add('is-running');
+    }
+    function select(id) {
+      stepTabs.querySelectorAll('[role="tab"]').forEach((t) => {
+        const on = t.dataset.step === id;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      document.querySelectorAll('.tour-texts > [role="tabpanel"]').forEach((p) => { p.hidden = p.id !== `tour-text-${id}`; });
+    }
+    function advance() {
+      const next = order[(order.indexOf(step) + 1) % order.length];
+      go(next, 0);
+      select(next);
+    }
+
+    function go(next, delay = 400) {
+      stop();
+      step = next;
+      at = 0;
+      frame.dataset.step = step;
+      frame.toggleAttribute('data-long', step === 'text' || trying);
+      const pictures = stories[step]();
+      frames = pictures;
+      const moving = !paused && !still.matches;
+      show(pictures[moving ? 0 : pictures.length - 1][1]);
+      const total = pictures.reduce((sum, [ms]) => sum + ms, 0) + delay;
+      stepTabs.style.setProperty('--step-ms', `${total}ms`);
+      runLine(!still.matches);
+      play(delay);
+    }
+
+    // ---- try it yourself: the visitor's keyboard drives the drawing ----
+    // src/scripts/typer.ts reads the keys; here its characters go onto the typed line.
+    const MAX = 80; // characters the typed line keeps
+    let tried = '';
+    const put = (text) => { tried = text.slice(-MAX); };
+    const hands = typer({
+      keys: kb,
+      drawing: kb,
+      lang: () => lang,
+      mode: () => (offerStandin ? 'standin' : 'direct'),
+      live: () => trying,
+      type: (c) => put(tried + c),
+      swap: (c) => put(tried.slice(0, -1) + c),
+      erase: () => put(tried.slice(0, -1)),
+      tap: (id) => { if (id === 'enter') put(tried + '\n'); }, // Delete has nothing after the caret to remove
+      escape: () => tryOff(),
+      draw: (p) => show({ layer: p.held ? thumbLayer[p.held] : 'all', held: p.held, down: p.down || [], text: tried, dim: false }),
+    });
+    function tryOn() {
+      if (trying) return;
+      trying = true;
+      stop();
+      runLine(false);
+      tried = '';
+      hands.reset();
+      frame.toggleAttribute('data-try', true);
+      frame.toggleAttribute('data-long', true);
+      stepTabs.toggleAttribute('data-off', true);
+      tryBtn.setAttribute('aria-pressed', 'true');
+      tryBtn.textContent = 'Back to the tour';
+      pauseBtn.hidden = true;
+      screen.setAttribute('aria-live', 'polite');
+      hands.draw();
+    }
+    function tryOff() {
+      if (!trying) return;
+      trying = false;
+      hands.reset();
+      frame.toggleAttribute('data-try', false);
+      stepTabs.toggleAttribute('data-off', false);
+      tryBtn.setAttribute('aria-pressed', 'false');
+      tryBtn.textContent = 'Try it yourself';
+      pauseBtn.hidden = false;
+      screen.setAttribute('aria-live', 'off');
+      go(step);
+    }
+    tryBtn.addEventListener('click', () => { if (trying) tryOff(); else { tryOn(); kb.focus({ preventScroll: true }); } });
+    // Reaching the drawing by click, touch or the Tab key starts typing too. (Capture: before typer.ts reads the press.)
+    kb.addEventListener('focus', tryOn);
+    // Typing straight away works too: while the tour fills the middle of the screen and nothing else
+    // takes the keys, the first key starts "try it yourself" and is typed. Space then types instead of
+    // scrolling the page. Tab, Escape, the arrows and shortcuts keep their own jobs.
+    const section = document.getElementById('layout');
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.target === kb || e.ctrlKey || e.metaKey || (e.altKey && !e.getModifierState('AltGraph'))) return;
+      if (e.key.length !== 1 && e.key !== 'Backspace' && e.key !== 'Enter') return;
+      const el = document.activeElement;
+      if (el?.closest('input, textarea, select, [contenteditable]')) return;
+      if ((e.key === ' ' || e.key === 'Enter') && el?.closest('a, button, [role="tab"], summary')) return; // a focused control keeps them
+      const r = section.getBoundingClientRect();
+      if (r.top > innerHeight / 2 || r.bottom < innerHeight / 2) return;
+      tryOn();
+      kb.focus({ preventScroll: true });
+      hands.keydown(e);
+    });
+    kb.addEventListener('pointerdown', tryOn, { capture: true });
+
+    // ---- steps, languages, pause ----
+    function drawPause() {
+      const label = `${paused ? 'Play' : 'Pause'} animation`;
+      pauseBtn.innerHTML = paused ? PLAY : PAUSE;
+      pauseBtn.setAttribute('aria-label', label);
+      pauseBtn.title = label;
+    }
+    pauseBtn.addEventListener('click', () => { paused = !paused; drawPause(); if (paused) { stop(); stepTabs.classList.add('is-paused'); } else play(0); });
+
+    // The kit's script switches the tabs (by click or by arrow key); this one follows the selected tab.
+    const chosen = (list) => list.querySelector('[role="tab"][aria-selected="true"]');
+    const follow = (list, act) => new MutationObserver(act).observe(list, { attributes: true, subtree: true, attributeFilter: ['aria-selected'] });
+    follow(stepTabs, () => {
+      const t = chosen(stepTabs);
+      if (!t || t.dataset.step === step) return;
+      if (trying) tryOff();
+      go(t.dataset.step);
+    });
+    // A click on the step already selected also ends typing.
+    stepTabs.addEventListener('click', (e) => { if (trying && e.target.closest('[role="tab"]')?.dataset.step === step) tryOff(); });
+    follow(langTabs, () => {
+      const t = chosen(langTabs);
+      if (!t || t.dataset.lang === lang) return;
+      lang = t.dataset.lang;
+      keys.relabel(lang);
+      if (trying) hands.draw(); else go(step);
+    });
+    still.addEventListener('change', () => { if (!trying) go(step); });
+    wide.addEventListener('change', () => { if (trying) hands.draw(); });
+
+    go('press', 1200);
+  }
+</script>
