@@ -20,13 +20,6 @@ export const mainAction: NavLink = { href: '#order', label: 'Join the waitlist' 
 // place: the five keys from Q, A and Z, with Space, Enter and Delete as thumb keys).
 export const offerStandin = false;
 
-// The nav words, in order. Each one is a word from the heading of the section it opens.
-export const mainNav: NavLink[] = [
-  { href: '#layout', label: 'Keyboard' },
-  { href: '#practice', label: 'Practice' },
-  { href: '#questions', label: 'Questions' },
-];
-
 // Picture cards in the panel that opens under "Keyboard".
 export const keyboardMenu: MenuCard[] = [
   {
@@ -52,6 +45,46 @@ export const keyboardMenu: MenuCard[] = [
   },
 ];
 
+// Picture cards in the panel that opens under "For owners": what someone with a MonoTypist uses.
+export const ownersMenu: MenuCard[] = [
+  {
+    href: '/learn/',
+    label: 'Typing course',
+    line: 'One new character per level',
+    image: '/img/practice/learn-520.webp',
+    alt: 'The typing course: the letters to type and the characters still to learn',
+  },
+  {
+    href: '/test/',
+    label: 'Speed test',
+    line: 'Words per minute, with a chart of your tries',
+    image: '/img/practice/test-520.webp',
+    alt: 'The speed test: a run of common words to type',
+  },
+  {
+    href: '/editor/',
+    label: 'Layout editor',
+    line: 'Change what any key does, over USB',
+    image: '/img/practice/editor-520.webp',
+    alt: 'The layout editor: the keyboard drawing beside the button that connects the keyboard',
+  },
+  {
+    href: '/firmware/',
+    label: 'Firmware',
+    line: 'The files to copy onto the keyboard',
+    image: '/img/product/reset-context.webp',
+    alt: 'MonoTypist from the front left, with the reset button in its right side wall',
+  },
+];
+
+// The nav, in order: the keyboard for those who do not know it yet, the tools for those who have one, the
+// questions. An item with cards opens a panel of them.
+export const mainNav: (NavLink & { menu?: MenuCard[] })[] = [
+  { href: '#layout', label: 'Keyboard', menu: keyboardMenu },
+  { href: '#practice', label: 'For owners', menu: ownersMenu },
+  { href: '#questions', label: 'Questions' },
+];
+
 // Two footer columns of four links: on a phone they stand side by side and the footer stays one screen.
 export const footerNav: { title: string; links: NavLink[] }[] = [
   {
@@ -64,7 +97,7 @@ export const footerNav: { title: string; links: NavLink[] }[] = [
     ],
   },
   {
-    title: 'Practice',
+    title: 'For owners',
     links: [
       { href: '/learn/', label: 'Typing course' },
       { href: '/test/', label: 'Speed test' },

@@ -1,6 +1,7 @@
 ---
 // The frame every page shares: head, fixed nav, footer, phone action bar.
-// Slots: the page itself, "head", "scripts", and "credit" (a licence credit, shown as the footer's last line).
+// Slots: the page itself, "head", "scripts", "credit" (a licence credit, shown as the footer's last line), and
+// "close" (the page's own close in place of the standard one, see Footer.astro).
 //
 // The look comes from the design kit in public/assets (copied unchanged from the design-taste-frontend
 // skill; do not edit those files, the skill's checker compares them). This file loads the kit as plain
@@ -95,7 +96,7 @@ const shareImage = new URL('/share.jpg', Astro.site);
     <main id="top">
       <slot />
     </main>
-    <Footer home={home}><slot name="credit" slot="credit" /></Footer>
+    <Footer home={home}><slot name="credit" slot="credit" />{Astro.slots.has('close') && <slot name="close" slot="close" />}</Footer>
     <nav class="actionbar" aria-label="Quick actions">
       <a class="btn btn--primary" href={link(mainAction.href, home)}>{mainAction.label}</a>
     </nav>

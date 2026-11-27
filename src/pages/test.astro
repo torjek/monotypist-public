@@ -9,31 +9,52 @@ const counts = [10, 25, 50, 100];
 const clocks = [0, 15, 30, 60];
 ---
 
-<Base title="Speed test" description="A typing speed test for MonoTypist in English, Danish or Hungarian, with a chart of your tries. It runs in your browser, with or without the keyboard.">
+<Base title="Speed test" description="A typing speed test for MonoTypist in English, Danish/Norwegian or Hungarian, with a chart of your tries. It runs in your browser, with or without the keyboard.">
   <Tool
     title="Speed test"
     lead="A run of common words, by count or against the clock. Only the words typed right count towards the speed."
+    how="Click the box and start typing; the clock starts with your first key."
     label="Speed test. Type the words shown."
     other={{ href: "/learn/", label: "Start the typing course" }}
+    back="Back to the test"
   >
     <Fragment slot="bar">
-      <div class="tool-pick tool-pick--row" data-group="words">
+      <button class="tab test-new" type="button" data-new>New test</button>
+    </Fragment>
+
+    <Fragment slot="settings">
+      <div class="tool-pick" data-group="words">
         <span class="t-label muted" id="pick-words">Words</span>
         <div class="tabs" role="tablist" aria-labelledby="pick-words" data-pick="words">
           {counts.map((n) => <button class="tab" type="button" role="tab" aria-selected={n === 25 ? 'true' : 'false'} data-value={n}>{n}</button>)}
         </div>
       </div>
-      <div class="tool-pick tool-pick--row">
+      <div class="tool-pick">
         <span class="t-label muted" id="pick-time">Clock</span>
         <div class="tabs" role="tablist" aria-labelledby="pick-time" data-pick="time">
           {clocks.map((s) => <button class="tab" type="button" role="tab" aria-selected={s === 0 ? 'true' : 'false'} data-value={s}>{s ? `${s} s` : 'Off'}</button>)}
         </div>
       </div>
-      <div class="tool-pick tool-pick--row">
-        <button class="tab" type="button" aria-pressed="true" data-toggle="hint">Next key</button>
-        <button class="tab" type="button" aria-pressed="false" data-toggle="advanced">Numbers and symbols</button>
+      <div class="tool-pick">
+        <span class="t-label muted">Help and extras</span>
+        <div class="tool-pick--row">
+          <button class="tab" type="button" aria-pressed="true" data-toggle="hint">Next key</button>
+          <button class="tab" type="button" aria-pressed="false" data-toggle="advanced">Numbers and symbols</button>
+        </div>
       </div>
-      <button class="tab test-new" type="button" data-new>New test</button>
+    </Fragment>
+
+    <Fragment slot="steps">
+      <li>Click the box with the words, or press <kbd>Tab</kbd> until it is chosen. The words turn dark as you type them right and red where a key was wrong.</li>
+      <li>Type each word and a space after it. <kbd>Backspace</kbd> takes back a key, and goes back into the last word if it was left wrong.</li>
+      <li>The test ends after the last word, or when the clock runs out. Your speed counts only the words typed right: their characters and spaces, by five, a minute. Accuracy is the share of keys that were right.</li>
+      <li><kbd>Esc</kbd> or New test starts again with new words; after a result, Enter does too. Each finished test is added to your tries below.</li>
+    </Fragment>
+    <Fragment slot="tips">
+      <li>The ring on the drawing marks the next key, and the thumb key to hold with it. Switch off Next key once you know the layout, and type from memory.</li>
+      <li>Go for accuracy first. A wrong word costs its whole length, so a steady pace beats a fast one with mistakes.</li>
+      <li>Keep your eyes on the words on the screen.</li>
+      <li>Several short tests a day help more than one long session. The chart of your tries shows the trend.</li>
     </Fragment>
 
     <div class="test-stage" data-first>
@@ -111,10 +132,10 @@ const clocks = [0, 15, 30, 60];
 </script>
 
 <style is:global>
-  /* ---- the controls ---- */
+  /* ---- the button over the text, and the settings ---- */
   .test-new { margin-left: auto; }
   /* A test against the clock has no word count. */
-  .tool[data-timed] [data-group='words'] { opacity: 0.45; }
+  main:has(.tool[data-timed]) [data-group='words'] { opacity: 0.45; }
 
   /* ---- the words to type: three lines, the one in hand in the middle ---- */
   .test-stage { display: grid; align-content: center; min-height: 140px; }
@@ -126,7 +147,6 @@ const clocks = [0, 15, 30, 60];
   .c.is-ok { color: var(--ink); }
   .c.is-bad { color: var(--k-red); }
   .c.is-left { text-decoration: underline; text-decoration-color: var(--k-red); text-underline-offset: 5px; }
-  .c.is-now { background: var(--accent); color: var(--p-accent-ink); }
   .w.is-wrong { box-shadow: 0 2px 0 -1px var(--k-red); }
   .test-live { display: flex; justify-content: space-between; gap: var(--s-4); font-variant-numeric: tabular-nums; }
 

@@ -21,7 +21,7 @@ interface Progress {
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
-const t = tool(() => { open(); hands.reset(); hands.draw(); });
+const t = tool(() => { open(); hands.reset(); hands.draw(); }, (p) => [`${p.rigor} right in a row to pass`]);
 const wordEl = $('[data-word]');
 const barEl = $('[data-level-bar]');
 const levelsEl = $('[data-levels]');
@@ -188,7 +188,7 @@ levelsEl.addEventListener('keydown', (e) => {
   e.preventDefault();
   to.focus();
 });
-t.bar.addEventListener('click', (e) => {
+t.settings.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-rigor]');
   if (!b) return;
   t.prefs.rigor = Math.min(9, Math.max(2, t.prefs.rigor + Number(b.dataset.rigor)));

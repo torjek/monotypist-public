@@ -11,18 +11,28 @@ interface Props {
 const { home } = Astro.props;
 // A page that uses someone else's work under a licence names it here (the "credit" slot of Base.astro).
 const credit = Astro.slots.has('credit') ? (await Astro.slots.render('credit')).trim() : '';
+// A page may bring its own close (the "close" slot of Base.astro): the home page puts the last step of its
+// waitlist form there, so the close finishes the form instead of a button that scrolls back up to it.
+// (Base.astro always passes the slot on, so a page brings its own close only when the slot holds something.)
+const ownClose = Astro.slots.has('close') ? (await Astro.slots.render('close')).trim() : '';
 ---
 
 <footer class="footer closing" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="closing__cta close--type">
-      <div class="section-head">
-        <h2 id="close-h">One email when ordering opens</h2>
-      </div>
-      <a class="btn btn--primary btn--xl btn--wide" href={link(mainAction.href, home)}>
-        {mainAction.label}<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg>
-      </a>
-    </div>
+    {
+      ownClose ? (
+        <div class="closing__cta close--type" set:html={ownClose} />
+      ) : (
+        <div class="closing__cta close--type">
+          <div class="section-head">
+            <h2 id="close-h">One email when ordering opens</h2>
+          </div>
+          <a class="btn btn--primary btn--xl btn--wide" href={link(mainAction.href, home)}>
+            {mainAction.label}<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg>
+          </a>
+        </div>
+      )
+    }
     <div class="closing__links">
       <div class="grid">
         <div class="span-6 stack-4">
@@ -65,6 +75,5 @@ const credit = Astro.slots.has('credit') ? (await Astro.slots.render('credit')).
   @media (max-width: 639px) {
     /* A few pixels less between the logo and the columns, so the footer is one phone screen. */
     .closing__links > .grid { row-gap: var(--s-4); }
-    .footer__legal-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--gutter); width: 100%; }
-  }
+    .footer__legal-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--gutter); width: 100%; }  }
 </style>

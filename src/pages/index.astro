@@ -9,8 +9,11 @@
 import Base from '../layouts/Base.astro';
 import KeyboardTour from '../components/KeyboardTour.astro';
 import { mainAction } from '../data/site';
+import { options as shopOptions, prices, leadTime } from '../data/shop';
 
 const img = '/img/product';
+// The form's language list is the shop's, so the two never differ.
+const legendChoices = shopOptions.find((o) => o.id === 'legends')!.values;
 const formAddress = 'https://formspree.io/f/xrpzbbdz';
 // The hero picture in two sizes: the small file is enough for a phone.
 const heroSet = `${img}/hero-pair-1200.webp 1200w, ${img}/hero-pair.webp 2400w`;
@@ -44,8 +47,31 @@ const controls = [
 const options = [
   { name: 'Black or light pink housing', value: '2 colours' },
   { name: 'Detailed or Minimal keycaps', value: '2 sets' },
-  { name: 'English, Danish or Hungarian legends', value: '3 languages' },
+  { name: 'English, Danish/Norwegian or Hungarian legends', value: '3 languages' },
+  { name: 'Swedish, Finnish, German or Spanish legends', value: 'Waitlist' },
   { name: 'NuPhy tactile or linear switches', value: '2 types' },
+];
+
+// Pictures: screenshots of the two pages' typing panels (public/img/practice).
+const practice = [
+  {
+    title: 'Typing course',
+    text: 'The course adds letters as you master them.',
+    href: '/learn/',
+    action: 'Start the typing course',
+    src: '/img/practice/learn.webp',
+    small: '/img/practice/learn-520.webp',
+    alt: 'The typing course: the letters to type, the characters still to learn, and the level and speed',
+  },
+  {
+    title: 'Speed test',
+    text: 'The test counts words per minute.',
+    href: '/test/',
+    action: 'Take the speed test',
+    src: '/img/practice/test.webp',
+    small: '/img/practice/test-520.webp',
+    alt: 'The speed test: a run of common words to type',
+  },
 ];
 ---
 
@@ -69,10 +95,42 @@ const options = [
         #controls { --h: 2; }
         #controls .panel { --p-h: 300px; }
       }
-      /* The two practice pages, under the sentence that names them. */
-      .practice-links { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); margin-top: var(--s-6); font-size: var(--t-body); }
+      /* The two practice pages as two cards, each with a picture of the page's typing panel. */
+      #practice .section-head { max-width: 960px; }
+      #practice .section-head > .t-label { font-size: var(--t-label); }
+      #practice .panel { --p-h: 180px; }
+      #practice .panel > img { object-fit: cover; object-position: top center; }
+      /* A link inside a sentence: underlined words only (the kit's .link adds an arrow, which breaks the line). */
+      .faq p a { font-weight: 500; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+      .faq p a:hover { text-decoration-color: currentColor; }
+      /* Until the form sits beside its picture, the picture goes between the sentence and the fields, so a
+         change of housing or keycaps shows above the fields being changed. */
+      @media (max-width: 1023px) {
+        #order .grid.fill { align-content: start; row-gap: var(--s-5); }
+        #order .grid.fill > .split-col { display: contents; }
+        #order .grid.fill > .split-col > h2 { order: 1; }
+        #order .grid.fill > .split-col > p { order: 2; }
+        /* the kit's frame takes its height from --ratio (a share of its width): the photograph's own, at most about half the screen */
+        #order .grid.fill > .frame { order: 3; flex: none; min-height: 0; height: auto; --ratio: min(84.3%, 46svh); }
+        #order .grid.fill > .split-col > .order-choices { order: 4; }
+        #order .grid.fill > .split-col > .btn-row { order: 5; }
+      }
+      /* The close's form: the email and its button side by side from a tablet up. */
+      .close-form { max-width: 760px; }
+      @media (min-width: 640px) {
+        .closing__cta > form.form.close-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--s-4); }
+        .closing__cta > form.close-form > * { grid-column: auto; margin: 0; }
+        /* an empty line in the label's type above the button puts it level with the input (.field in the kit) */
+        .closing__cta > form.close-form > .btn-row { display: grid; gap: var(--s-2); font-size: var(--t-small); font-weight: 500; }
+        .closing__cta > form.close-form > .btn-row::before { content: "\a0"; }
+        .closing__cta > form.close-form > .form__status { grid-column: 1 / -1; }
+      }
+      /* The phone's action bar steps away while the waitlist form is on the screen (its own button does the same). */
+      :root.at-order .actionbar { transform: translateY(100%); visibility: hidden; transition: transform 240ms var(--ease), visibility 0s 240ms; }
       @media (max-width: 639px) {
         #controls .panel { --p-h: 165px; }
+        /* On a phone the panel pictures are too small to read: the cards keep their words and link. */
+        #practice .panel { display: none; }
         /* On a very narrow phone the words take more lines than one screen holds: the section grows
            with them (the kit's "fill" block alone would run into the next section). */
         main > .section > .wrap > .grid.fill { min-height: auto; }
@@ -169,14 +227,26 @@ const options = [
     </div>
   </section>
 
-  <section class="section statement" id="practice" data-moment="word-highlight" aria-label="Practice">
+  <section class="section statement" id="practice" data-moment="word-highlight" aria-labelledby="practice-h">
     <div class="wrap">
-      <p class="t-label">Practice</p>
-      <p class="mo-wh__text">
-        A typing course and a speed test come with the keyboard. The course adds letters as you master them, the test counts words per
-        minute, and both run in your browser.
-      </p>
-      <p class="practice-links"><a class="link" href="/learn/">Start the typing course</a><a class="link" href="/test/">Take the speed test</a></p>
+      <div class="section-head">
+        <p class="t-label">For owners</p>
+        <h2 id="practice-h" class="mo-wh__text">A typing course and a speed test come with the keyboard, and both run in your browser.</h2>
+      </div>
+      <div class="grid fill">
+        {
+          practice.map((c) => (
+            <article class="card card--row span-6">
+              <h3>{c.title}</h3>
+              <p>{c.text}</p>
+              <p><a class="link" href={c.href}>{c.action}</a></p>
+              <div class="panel">
+                <img class="frame__img" src={c.src} srcset={`${c.small} 520w, ${c.src} 1040w`} sizes="(max-width: 1023px) 92vw, 46vw" alt={c.alt} width="1040" height="660" loading="lazy" decoding="async" />
+              </div>
+            </article>
+          ))
+        }
+      </div>
     </div>
   </section>
 
@@ -188,11 +258,15 @@ const options = [
           <div class="faq">
             <div class="faq__item">
               <h3>Can I remap the keyboard?</h3>
-              <p>Yes. It runs the open-source <a class="link" href="https://zmk.dev/">ZMK firmware</a>, so every key can be remapped. ZMK's online configurator, <a class="link" href="https://zmk.studio/">ZMK Studio</a>, changes keys from the browser over a USB cable, with no new firmware to install.</p>
+              <p>Yes. It runs the open-source <a href="https://zmk.dev/">ZMK firmware</a>, so every key can be remapped. ZMK's online configurator, <a href="https://zmk.studio/">ZMK Studio</a>, changes keys from the browser over a USB cable, with no new firmware to install.</p>
             </div>
             <div class="faq__item">
               <h3>Does the keyboard need a driver?</h3>
-              <p>No. Over Bluetooth or a USB cable, the computer sees an ordinary keyboard.</p>
+              <p>No. Over its USB cable, the computer sees an ordinary keyboard.</p>
+            </div>
+            <div class="faq__item">
+              <h3>When does it ship?</h3>
+              <p>Within {leadTime} of your order. Shipping is added at checkout, by country. To the USA it includes the import duty, so nothing is due at the door; elsewhere outside the EU, your country may charge import tax on delivery.</p>
             </div>
             <div class="faq__item">
               <h3>Is there a right-hand keyboard?</h3>
@@ -216,61 +290,54 @@ const options = [
     </div>
   </section>
 
-  <section class="section" id="order" aria-labelledby="order-h" style="--hm: 2">
+  <section class="section" id="order" aria-labelledby="order-h">
     <div class="wrap">
       <div class="grid fill">
         <div class="span-5 split-col">
           <h2 id="order-h">Waitlist and price</h2>
           <p>
-            Pick a housing and keycaps to see your keyboard. The planned price
-            is <span data-assumed>299 USD</span>, and you pay nothing now.
+            Pick your keyboard, then leave your email below. The price is {prices.map((p) => `${p.amount} ${p.currency}`).join(' or ')}{' '}
+            plus shipping, and you pay nothing now.
           </p>
-          <form class="form" action={formAddress} method="post" data-endpoint={formAddress} data-sent="You are on the waitlist. We email you when ordering opens." novalidate>
-            <div class="field">
-              <label for="f-email">Email</label>
-              <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err" />
-              <p class="field__error" id="f-email-err" hidden>Write an email address with an @, like name@example.com.</p>
-            </div>
+          <!-- The choices belong to the form in the close below (form="waitlist"), which holds the email and the button. -->
+          <div class="form order-choices">
             <div class="field">
               <label for="f-hand">Hand</label>
-              <select id="f-hand" name="hand">
+              <select id="f-hand" name="hand" form="waitlist">
                 <option value="left">Left</option>
                 <option value="right">Right, when it is ready</option>
               </select>
             </div>
             <div class="field">
               <label for="f-legends">Legends</label>
-              <select id="f-legends" name="legends">
-                <option>English</option>
-                <option>Danish</option>
-                <option>Hungarian</option>
+              <select id="f-legends" name="legends" form="waitlist">
+                {legendChoices.map((v) => <option value={v.form}>{v.soon ? `${v.label} (waitlist)` : v.label}</option>)}
               </select>
             </div>
             <div class="field">
               <label for="f-switches">Switches</label>
-              <select id="f-switches" name="switches">
+              <select id="f-switches" name="switches" form="waitlist">
                 <option>NuPhy tactile</option>
                 <option>NuPhy linear</option>
               </select>
             </div>
             <div class="field">
               <label for="f-housing">Housing</label>
-              <select id="f-housing" name="housing" data-order-choice="housing">
+              <select id="f-housing" name="housing" form="waitlist" data-order-choice="housing">
                 <option value="black">Black</option>
                 <option value="pink">Light pink</option>
               </select>
             </div>
             <div class="field">
               <label for="f-keycaps">Keycaps</label>
-              <select id="f-keycaps" name="keycaps" data-order-choice="keycaps">
+              <select id="f-keycaps" name="keycaps" form="waitlist" data-order-choice="keycaps">
                 <option value="detailed">Detailed</option>
                 <option value="minimal">Minimal</option>
               </select>
             </div>
-            <div class="btn-row"><button class="btn btn--primary" type="submit">{mainAction.label}</button></div>
-            <p class="form__status" role="status" data-form-status></p>
-            <p class="t-small muted">One email when ordering opens, and nothing else.</p>
-          </form>
+          </div>
+          <!-- The next step is the email in the close below: the button goes there and puts the cursor in the field. -->
+          <div class="btn-row"><a class="btn btn--primary" href="#contact" data-to-email>{mainAction.label}</a></div>
         </div>
         <div class="frame frame--photo frame--fill frame--cutout span-7 start-6">
           <img
@@ -289,6 +356,23 @@ const options = [
     </div>
   </section>
 
+  <!-- The close: the last step of the waitlist form, after the choices above. -->
+  <Fragment slot="close">
+    <div class="section-head">
+      <h2 id="close-h">One email when ordering opens</h2>
+      <p>For the keyboard you picked above, and nothing else.</p>
+    </div>
+    <form class="form close-form" id="waitlist" action={formAddress} method="post" data-endpoint={formAddress} data-sent="You are on the waitlist. We email you when ordering opens." novalidate>
+      <div class="field">
+        <label for="f-email">Email</label>
+        <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err" />
+        <p class="field__error" id="f-email-err" hidden>Write an email address with an @, like name@example.com.</p>
+      </div>
+      <div class="btn-row"><button class="btn btn--primary" type="submit">{mainAction.label}</button></div>
+      <p class="form__status" role="status" data-form-status></p>
+    </form>
+  </Fragment>
+
   <!-- The housing and keycap fields change the picture beside the form: one photograph per combination. -->
   <script is:inline slot="scripts">
     (() => {
@@ -305,6 +389,15 @@ const options = [
         picture.alt = `MonoTypist from above: ${names[pick.housing]} housing with ${names[pick.keycaps]} keycaps`;
       };
       fields.forEach((f) => f.addEventListener('change', show));
+      // "Join the waitlist" beside the choices: on to the email field in the close.
+      document.querySelector('[data-to-email]')?.addEventListener('click', () => {
+        setTimeout(() => document.getElementById('f-email')?.focus({ preventScroll: true }), 400);
+      });
+      // While the form is on the screen, the phone's action bar steps away (CSS: :root.at-order).
+      const order = document.getElementById('order');
+      if (order && 'IntersectionObserver' in window) {
+        new IntersectionObserver(([e]) => document.documentElement.classList.toggle('at-order', e.isIntersecting), { rootMargin: '0px 0px -25% 0px' }).observe(order);
+      }
       // The shop's "Join the waitlist" passes its choices in the address (/?hand=left&housing=pink...#order).
       const asked = new URLSearchParams(location.search);
       document.querySelectorAll('#order select[name]').forEach((s) => {

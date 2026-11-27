@@ -37,7 +37,10 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 const one = (n: number) => Math.round(n * 10) / 10;
 
-const t = tool((what) => { if (what === 'lang') fresh(); else { hands.reset(); hands.draw(); } });
+const t = tool(
+  (what) => { if (what === 'lang') fresh(); else { hands.reset(); hands.draw(); } },
+  (p) => [p.time ? `${p.time} seconds` : `${p.words} words`, ...(p.advanced ? ['numbers and symbols'] : [])],
+);
 const boxEl = $('[data-words]');
 const runEl = $('[data-run]');
 const liveEl = $('[data-live]');
@@ -277,7 +280,7 @@ const hands = typer({
   draw: paint,
 });
 
-// ---- the controls above the text ----
+// ---- the settings (in the second section) and the button above the text ----
 
 choose(wordsList, String(t.prefs.words));
 choose(timeList, String(t.prefs.time));
@@ -285,7 +288,7 @@ onChoice(wordsList, (v) => { t.prefs.words = Number(v); t.save(); fresh(); });
 onChoice(timeList, (v) => { t.prefs.time = Number(v); t.save(); fresh(); });
 // A word count picked while the clock is on switches the clock off.
 wordsList.addEventListener('click', (e) => { if (t.prefs.time && (e.target as Element).closest('[role="tab"]')) (timeList.querySelector<HTMLElement>('[data-value="0"]'))?.click(); });
-t.bar.querySelectorAll<HTMLElement>('[data-toggle]').forEach((b) => {
+t.settings.querySelectorAll<HTMLElement>('[data-toggle]').forEach((b) => {
   const name = b.dataset.toggle as 'hint' | 'advanced';
   b.setAttribute('aria-pressed', String(t.prefs[name]));
   b.addEventListener('click', () => {

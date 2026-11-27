@@ -14,7 +14,7 @@ export type Slot = 'base' | 'blue' | 'red' | 'orange';
 
 export const langs: { id: Lang; name: string }[] = [
   { id: 'us', name: 'English' },
-  { id: 'da', name: 'Danish' },
+  { id: 'da', name: 'Danish/Norwegian' }, // one layout for both: the same letters (æ ø å)
   { id: 'hu', name: 'Hungarian' },
 ];
 

@@ -1,10 +1,13 @@
 ---
-// The frame the typing course and the speed test share: the page's heading, the two choices every
-// typing page has (the language, and which keyboard is under the visitor's hand), and a box with
-// the page's own controls, its text and the keyboard drawing.
+// The frame the typing course and the speed test share.
 //
-// The page fills two slots: "bar" (its controls, above the typing area) and the default one (what
-// stands left of the drawing). The script side of this file is src/scripts/tool.ts.
+// First screen: the page's heading, one line on how to start, and a box with the text to type beside the
+// keyboard drawing (which a button in its corner hides). Second screen ("#settings"): the settings on the
+// left, how the page works and a few tips on the right.
+//
+// The page fills these slots: "bar" (buttons above the typing area, such as "New test"), the default one
+// (what stands beside the drawing), "settings" (the page's own settings, under the shared ones), "steps"
+// (<li> items: how it works) and "tips" (<li> items). The script side of this file is src/scripts/tool.ts.
 import Keyboard from './Keyboard.astro';
 import { langs } from '../data/keyboard';
 import { offerStandin } from '../data/site';
@@ -12,23 +15,62 @@ import { offerStandin } from '../data/site';
 interface Props {
   title: string;
   lead: string;
+  /** One line under the lead: how to start. */
+  how: string;
   /** What the typing area is, for screen readers. */
   label: string;
   /** The other practice page, linked after the lead. */
   other: { href: string; label: string };
+  /** The button at the end of the settings that goes back up to the typing, such as "Back to the test". */
+  back: string;
 }
 
-const { title, lead, label, other } = Astro.props;
+const { title, lead, how, label, other, back } = Astro.props;
 ---
 
 <section class="section tool-section" aria-labelledby="tool-h">
   <div class="wrap">
-    <div class="section-head section-head--row">
-      <div>
-        <h1 id="tool-h">{title}</h1>
-        <p>{lead} <a class="link" href={other.href}>{other.label}</a></p>
+    <div class="section-head">
+      <h1 id="tool-h">{title}</h1>
+      <p>{lead} <a class="link" href={other.href}>{other.label}</a></p>
+      <p class="tool-how">{how}</p>
+    </div>
+
+    <div class="grid fill">
+      <div class="frame frame--fill span-12 tool" data-tool data-kb="direct" data-layer="letters" data-board="on">
+        <div class="tool-bar" data-bar>
+          <p class="tool-summary t-small"><span data-summary>{langs[0].name}</span> <a class="link" href="#settings">Settings and tips</a></p>
+          <slot name="bar" />
+        </div>
+        <div class="tool-area" tabindex="0" role="application" aria-label={label} data-area data-hand="left">
+          <div class="tool-text">
+            <slot />
+            <p class="tool-note t-small muted" data-for="standin">
+              An ordinary keyboard stands in: the five keys from Q, from A and from Z are the letter keys. Hold Space, Enter or
+              Delete for the blue, red or orange legends. Or press the keys on the drawing, a thumb key first.
+            </p>
+            <p class="tool-note t-small muted" data-for="direct">
+              With MonoTypist plugged in, type as usual. Set the language to the one your computer types in, and the drawing
+              shows the keys behind each character.
+            </p>
+          </div>
+          <div class="tool-kb">
+            <button class="tab tool-hide" type="button" aria-pressed="true" data-board-toggle>Hide keyboard</button>
+            <Keyboard />
+          </div>
+        </div>
       </div>
-      <div class="tool-setup">
+    </div>
+  </div>
+</section>
+
+<section class="section tool-help" id="settings" aria-labelledby="help-h" style="--hm: 2">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="help-h">Settings and how it works</h2>
+    </div>
+    <div class="grid tool-help__grid">
+      <div class="frame span-4 tool-settings" data-settings>
         <div class="tool-pick">
           <span class="t-label muted" id="pick-lang">Language</span>
           <div class="tabs" role="tablist" aria-labelledby="pick-lang" data-pick="lang">
@@ -52,26 +94,21 @@ const { title, lead, label, other } = Astro.props;
             </div>
           )
         }
-      </div>
-    </div>
-
-    <div class="grid fill">
-      <div class="frame frame--fill span-12 tool" data-tool data-kb="direct" data-layer="letters">
-        <div class="tool-bar" data-bar><slot name="bar" /></div>
-        <div class="tool-area" tabindex="0" role="application" aria-label={label} data-area data-hand="left">
-          <div class="tool-text">
-            <slot />
-            <p class="tool-note t-small muted" data-for="standin">
-              An ordinary keyboard stands in: the five keys from Q, from A and from Z are the letter keys. Hold Space, Enter or
-              Delete for the blue, red or orange legends. Or press the keys on the drawing, a thumb key first.
-            </p>
-            <p class="tool-note t-small muted" data-for="direct">
-              With MonoTypist plugged in, type as usual. Set the language here to the one your computer types in, and the drawing
-              shows the keys behind each character.
-            </p>
-          </div>
-          <div class="tool-kb"><Keyboard /></div>
+        <slot name="settings" />
+        <div class="tool-pick">
+          <span class="t-label muted">Keyboard drawing</span>
+          <button class="tab" type="button" aria-pressed="true" data-board-toggle>Show the keyboard</button>
         </div>
+        <p class="t-small muted tool-kept">Your settings are kept in this browser only.</p>
+      </div>
+      <div class="span-4 tool-guide">
+        <h3 class="t-card">How it works</h3>
+        <ol class="tool-steps"><slot name="steps" /></ol>
+      </div>
+      <div class="span-4 tool-guide">
+        <h3 class="t-card">Tips</h3>
+        <ul class="tool-tips"><slot name="tips" /></ul>
+        <a class="btn btn--secondary tool-back" href="#top" data-back>{back}</a>
       </div>
     </div>
   </div>
@@ -86,24 +123,23 @@ const { title, lead, label, other } = Astro.props;
   main > section.tool-section > .wrap > .fill { flex: 1 0 auto; display: flex; flex-direction: column; }
   main > section.tool-section .grid.fill > .tool.frame--fill { flex: 1 0 auto; height: auto; }
 
-  /* ---- the head: the two choices beside the heading ---- */
-  .tool-section .section-head--row > .tool-setup { gap: var(--s-3); max-width: none; }
+  /* ---- the head: the heading, the lead, how to start; the settings link beside them ---- */
+  .tool-how { margin-top: var(--s-1); font-size: var(--t-small); color: var(--muted); }
+  .tool-summary { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); align-items: baseline; margin: 0 auto 0 0; }
   .tool-pick { display: grid; gap: var(--s-1); justify-items: start; }
   .tool-pick--row { display: flex; align-items: center; gap: var(--s-2); }
-  .tool-pick .tabs { flex-wrap: nowrap; }
-  @media (min-width: 640px) and (max-width: 1023px) {
-    .tool-section .section-head--row > .tool-setup { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-5); }
-  }
+  .tool-pick .tabs { flex-wrap: wrap; }
   @media (max-width: 639px) {
     .tool-section .section-head p { font-size: var(--t-body); }
     .tool-pick .tab { padding: 0 var(--s-3); }
   }
 
-  /* ---- the frame: controls on top, then the text beside the drawing ---- */
+  /* ---- the frame: buttons on top, then the text beside the drawing ---- */
   .tool { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--s-4); padding: var(--s-4); }
   .tool::before { display: none; }
   .tool-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
   .tool-bar:empty { display: none; }
+  .tool-bar > .tool-hide { order: -1; } /* (while the drawing is hidden: first on the line) */
   .tool-bar .tab { white-space: nowrap; }
   /* A switch that is on looks like a chosen tab. */
   .tab[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -120,6 +156,14 @@ const { title, lead, label, other } = Astro.props;
   .tool-kb { position: relative; aspect-ratio: 592 / 496; min-width: 0; }
   .tool-kb > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .tool-kb .kb-key[data-key]:not([data-key='ctrl'], [data-key='alt']) { cursor: pointer; }
+  /* The button that hides the drawing, in its top right corner (beside the text on a wide screen). */
+  .tool-hide { position: absolute; z-index: 1; top: 0; right: 0; height: var(--btn-h-sm); background: var(--bg); }
+  .tool-hide[aria-pressed='true'] { background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
+  /* Hidden: the drawing goes and the text takes the width; tool.ts moves the button to the start of the
+     line of buttons over the text (shown then even when the page puts nothing else there). */
+  .tool[data-board='off'] .tool-kb { display: none; }
+  .tool[data-board='off'] .tool-bar { display: flex; }
+  .tool-bar > .tool-hide { position: static; }
   /* The box the text to type stands in. Its border turns dark while the keys go to it. */
   .tool-box {
     position: relative; background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--r-md);
@@ -134,6 +178,18 @@ const { title, lead, label, other } = Astro.props;
     font: 500 var(--t-small) var(--font-text); color: var(--ink);
   }
   .tool-area:focus .tool-wake { display: none; }
+
+  /* ---- the cursor: a thin bar before the next character, as in a text editor. It blinks while you
+     wait and stays still while you type (tool.ts sets .is-typing for a moment after each key). ---- */
+  .is-now { position: relative; }
+  .is-now::after {
+    content: ''; position: absolute; left: -1px; top: 12%; bottom: 12%; width: 2px; border-radius: 1px;
+    background: var(--ink); animation: tool-caret 1.06s steps(1, end) infinite;
+  }
+  .tool-area.is-typing .is-now::after { animation: none; }
+  .tool-area:not(:focus) .is-now::after { visibility: hidden; }
+  @keyframes tool-caret { 50% { opacity: 0; } }
+
   @media (min-width: 1024px) {
     .tool-section .section-head--row { flex-wrap: nowrap; }
     .tool { gap: var(--s-3); }
@@ -146,8 +202,37 @@ const { title, lead, label, other } = Astro.props;
     .tool-area[data-hand='left'] { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
     .tool-area[data-hand='left'] > .tool-kb { grid-column: 1; grid-row: 1; }
     .tool-area[data-hand='left'] > .tool-text { grid-column: 2; grid-row: 1; }
+    /* Hidden: one column. */
+    .tool[data-board='off'] .tool-area { grid-template-columns: minmax(0, 1fr); }
+    .tool[data-board='off'] .tool-area > .tool-text { grid-column: 1; grid-row: 1; }
   }
+
+  /* ---- the second screen: settings on the left, how it works and tips on the right ---- */
+  /* One screen from 1280px up (the kit's height); below, as tall as its content. */
+  @media (max-width: 1279px) {
+    main > section.tool-help { height: auto; }
+    main > section.tool-help > .wrap { height: auto; }
+  }
+  .tool-help__grid { align-items: start; }
+  /* From 1280px the three columns fill the screen's height, all one height. */
+  @media (min-width: 1280px) { .tool-help__grid { flex: 1 1 auto; min-height: 0; align-items: stretch; } }
+  .tool-settings { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--s-5); padding: var(--s-5); }
+  .tool-settings::before { display: none; }
+  .tool-guide { display: flex; flex-direction: column; gap: var(--s-3); }
+  /* (the kit draws this page's secondary button as a text link with 8px either side: here it starts on the column's edge) */
+  .tool-help .tool-guide > .tool-back { margin-top: auto; align-self: flex-start; padding-inline-start: 0; }
+  /* Steps and tips start on the column's edge: the step's number runs in the text, a tip has no bullet. */
+  .tool-steps, .tool-tips { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); max-width: 68ch; font-size: var(--t-small); }
+  .tool-steps { counter-reset: step; }
+  .tool-steps li { counter-increment: step; }
+  .tool-steps li::before { content: counter(step) '. '; font-weight: 600; color: var(--ink); }
+  .tool-help kbd {
+    font: 500 0.9em var(--font-mono); padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px;
+    border-radius: 5px; background: var(--bg); color: var(--ink); white-space: nowrap;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tool-box { transition: none; }
+    .is-now::after { animation: none; }
   }
 </style>

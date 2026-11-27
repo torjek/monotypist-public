@@ -24,9 +24,11 @@ export interface Prefs {
   advanced: boolean;
   /** The course: how many times in a row a new character must be typed right. */
   rigor: number;
+  /** Show the keyboard drawing beside the text. */
+  board: boolean;
 }
 
-const defaults: Prefs = { lang: 'us', kb: 'direct', words: 25, time: 0, hint: true, advanced: false, rigor: 5 };
+const defaults: Prefs = { lang: 'us', kb: 'direct', words: 25, time: 0, hint: true, advanced: false, rigor: 5, board: true };
 
 export function read<T>(key: string, fallback: T): T {
   try {
@@ -53,6 +55,7 @@ export function loadPrefs(): Prefs {
   p.rigor = Math.min(9, Math.max(2, Math.round(Number(p.rigor)) || defaults.rigor));
   p.hint = !!p.hint;
   p.advanced = !!p.advanced;
+  p.board = p.board !== false;
   return p;
 }
 export const savePrefs = (p: Prefs) => write(STORE.prefs, p);

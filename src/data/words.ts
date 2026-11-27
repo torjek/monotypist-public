@@ -7,6 +7,11 @@
 // contractions ("don", "t"), interjections, single letters that are not words, and words that do
 // not belong on a shop's page. The speed test credits the source on its page.
 //
+// The Danish list also serves Norwegian (one keyboard for both): it keeps only words spelled the same
+// in Norwegian bokmål, that is Danish words that are also among the 3000 most used words of the
+// same source's Norwegian list (FrequencyWords 2018, no_50k). "hvad", "mig", "nu" are out; "hva",
+// "meg", "nå" never come in. The Danish words left out were replaced by the next shared words.
+//
 // To change a list, edit the words between the backticks; any spacing works.
 import type { Lang } from './keyboard';
 
@@ -24,16 +29,16 @@ const lists: Record<Lang, string> = {
     lot done hello nice believe girl someone fine thanks wanted kind coming house every through being course stay left dad
   `,
   da: `
-    jeg det er du ikke at i en og har vi til på hvad med så for mig der han
-    dig de den kan af var vil her et skal men ved om nu ja som hun nej min noget
-    ham være bare din hvor må hvis os kom ud dem godt fra have ville se gør hvorfor alle lige
-    op hende sig hvordan tror tak gøre kunne lad kommer havde eller meget nok få da ingen man gå går
-    hvem bliver efter sagde tilbage når alt måske også jo mit ind vores hej mere hans skulle blev nogen lidt
-    aldrig får siger selv far over to kun sådan ser dit jer igen mor sammen tager mand hele deres dag
-    tage mine sige gjorde fordi end undskyld før været komme hold væk dette blive år ned helt fik tid denne
-    god gang laver nogle sted mange folk dine tale mener tag ting siden finde altid brug stadig hjem virkelig fint
-    anden lille kender andre elsker liv intet tog ret gerne uden vent hendes vel lide hjælpe set mod troede tre
-    vide gik klar bedre vej gjort sidste sker samme vidste sin forstår arbejde hør første giv penge hjælp andet hen
+    jeg det er du ikke at i en og har vi til på med så for der han de den
+    kan var vil her et skal men ved om ja som hun min ham være bare din hvor må hvis
+    kom dem godt fra ville se hvorfor alle hvordan tror tak kunne kommer eller meget nok få da ingen man
+    gå går hvem når alt også jo hans skulle får selv far over to kun ser dit mor sammen hele
+    deres dag mine gjorde fordi før været komme hold dette år ned helt tid denne god gang sted mange folk
+    dine tale mener ting siden stadig hjem virkelig fint lille andre elsker liv intet tog vent vel lide tre klar
+    bedre gjort samme sin forstår hør første hen aften burde høre eneste morgen under holde synes står venner sikker vær
+    navn tro sikkert hos selvfølgelig holder par nødt flere behøver hver først engang vist verden ellers snart stor faktisk gav
+    fyr prøver derfor familie gode tiden nye store alene skyld sagt gamle galt mennesker kone altså ses allerede slags stille
+    fem ønsker glad orden huske disse hørte lyder begge bil hørt del minutter barn senere bilen hører virker herfra fire
   `,
   hu: `
     a nem az hogy és egy van ez is de meg csak ha mi én azt volt igen vagy kell

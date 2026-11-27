@@ -8,12 +8,13 @@
 import Base from '../layouts/Base.astro';
 import Keyboard from '../components/Keyboard.astro';
 import { mainAction } from '../data/site';
-import { options, firstChoice, orderCode, waitlistUrl, paymentLink, price } from '../data/shop';
+import { options, firstChoice, orderCode, waitlistUrl, paymentLink, prices, firstBatch, leadTime } from '../data/shop';
 
 const first = firstChoice();
 const buyLabel = 'Buy';
 const startLabel = paymentLink ? buyLabel : mainAction.label;
-const priceText = price ? new Intl.NumberFormat('en', { style: 'currency', currency: price.currency, maximumFractionDigits: 0 }).format(price.amount) : null;
+// "269 EUR", "299 USD": the amount and the currency's code, the same way in every currency.
+const priceTexts = prices.map((p) => `${p.amount} ${p.currency}`);
 ---
 
 <Base title="Build your keyboard" description="Pick the hand, housing, keycaps, language and switches of your MonoTypist and see it drawn as you choose.">
@@ -23,7 +24,13 @@ const priceText = price ? new Intl.NumberFormat('en', { style: 'currency', curre
         <div class="span-5 split-col shop-left">
         <div class="shop-intro">
           <h1 id="shop-h">Build your one-handed keyboard</h1>
-          <p>Five choices, 29 keys, built to order. Ordering is not open yet, so the button puts this keyboard on the waitlist.</p>
+          {
+            paymentLink ? (
+              <p>Five choices, 29 keys, built to order. The first {firstBatch} keyboards are built from parts on hand and handed to PostNord within {leadTime}; after those, the button puts your keyboard on the waitlist.</p>
+            ) : (
+              <p>Five choices, 29 keys, built to order. Ordering is not open yet, so the button puts this keyboard on the waitlist.</p>
+            )
+          }
         </div>
 
 
@@ -49,7 +56,10 @@ const priceText = price ? new Intl.NumberFormat('en', { style: 'currency', curre
               <span class="t-label muted" id="code-name">Order code</span>
               <span class="shop-code__value" aria-labelledby="code-name" aria-live="polite" data-order-code>{orderCode(first)}</span>
             </div>
-            {priceText && <span class="shop-price">{priceText}</span>}
+            <div class="shop-price">
+              <span class="shop-price__main">{priceTexts[0]}</span>
+              <span class="t-small muted">{priceTexts.slice(1).join(', ')} · shipping added at checkout</span>
+            </div>
           </div>
           <div class="btn-row">
             <a class="btn btn--primary" href={waitlistUrl(first)} data-go>{startLabel}</a>
@@ -117,7 +127,8 @@ const priceText = price ? new Intl.NumberFormat('en', { style: 'currency', curre
     .shop-total { display: flex; align-items: end; justify-content: space-between; gap: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--line); }
     .shop-code { display: flex; flex-direction: column; gap: var(--s-1); }
     .shop-code__value { font: 500 22px / 1.2 var(--font-mono); letter-spacing: 0.02em; }
-    .shop-price { font: var(--display-weight) 28px / 1 var(--font-display); }
+    .shop-price { display: flex; flex-direction: column; align-items: end; gap: var(--s-1); text-align: right; }
+    .shop-price__main { font: var(--display-weight) 28px / 1 var(--font-display); }
     .shop-form .btn-row { margin-top: var(--s-1); }
     @media (max-width: 639px) {
       .shop-code__value { font-size: 18px; }

@@ -82,7 +82,7 @@ const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y=
         <div class="tabs tour-langs" role="tablist" aria-label="Legends" data-tour-langs>
           {
             langs.map((l, i) => (
-              <button class="tab" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} aria-label={l.name} data-lang={l.id} data-short={l.id === 'us' ? 'EN' : l.id.toUpperCase()}>
+              <button class="tab" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} aria-label={l.name} data-lang={l.id} data-short={l.id === 'us' ? 'EN' : l.id === 'da' ? 'DA/NO' : l.id.toUpperCase()}>
                 <span>{l.name}</span>
               </button>
             ))

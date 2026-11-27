@@ -5,7 +5,7 @@ export const releaseBase = 'https://github.com/torjek/zmk_2025/releases/latest/d
 
 export const firmware = [
   { name: 'English', file: 'monotypist-left-en.uf2' },
-  { name: 'Danish', file: 'monotypist-left-da.uf2' },
+  { name: 'Danish/Norwegian', file: 'monotypist-left-da.uf2' },
   { name: 'Hungarian', file: 'monotypist-left-hu.uf2' },
 ];
 
