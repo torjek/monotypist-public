@@ -53,6 +53,7 @@ export type Parsed =
   | { kind: 'none' }
   | { kind: 'lt'; layer: number; value: number }
   | { kind: 'named'; name: string }
+  | { kind: 'macro'; slot: number } // "&tmacro N": a macro written in the editor (src/scripts/macros.ts)
   | { kind: 'other'; text: string };
 
 export function parse(binding: string): Parsed {
@@ -68,6 +69,8 @@ export function parse(binding: string): Parsed {
     if (layer >= 0 && value !== null) return { kind: 'lt', layer, value };
   }
   if (NAMED[b]) return { kind: 'named', name: b };
+  const macro = b.match(/^&tmacro (\d+)$/);
+  if (macro) return { kind: 'macro', slot: Number(macro[1]) };
   return { kind: 'other', text: b };
 }
 
@@ -76,6 +79,7 @@ export function format(p: Parsed, lang: Lang): string {
   if (p.kind === 'trans') return '&trans';
   if (p.kind === 'none') return '&none';
   if (p.kind === 'named') return p.name;
+  if (p.kind === 'macro') return `&tmacro ${p.slot}`;
   if (p.kind === 'other') return p.text;
   const name = (v: number) => choices(lang).find((c) => c.value === v)?.binding.replace(/^&kp /, '') ?? keyName(v);
   if (p.kind === 'kp') return `&kp ${name(p.value)}`;
@@ -140,6 +144,7 @@ export function describe(lang: Lang, p: Parsed): string {
   if (p.kind === 'none') return 'Nothing';
   if (p.kind === 'lt') return `${LAYERS[p.layer] ?? `layer ${p.layer}`} layer while held, ${keyText(lang, p.value)} when tapped`;
   if (p.kind === 'named') return NAMED[p.name];
+  if (p.kind === 'macro') return `Macro ${p.slot + 1}`;
   return p.text;
 }
 /** The short text a key's legend shows on the drawing (a character), or null to leave the legend alone. */

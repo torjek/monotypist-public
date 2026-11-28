@@ -57,6 +57,10 @@ const layers = [
                   <p class="t-small" data-ed-lang></p>
                   <button class="btn btn--primary" type="button" data-ed-action="switch" hidden></button>
                 </div>
+                <p class="t-small ed-fw" data-ed-fw hidden>
+                  This keyboard runs older firmware: macros and some keys are not available, and switching language may not work fully.
+                  <a class="link" href="/firmware/">Update the firmware</a>.
+                </p>
               </div>
               <p class="ed-status" role="status" data-ed-status></p>
               <div class="ed-live ed-panel">
@@ -86,6 +90,38 @@ const layers = [
             </div>
           </div>
         </div>
+      </div>
+
+      {/* The macros: shown once a keyboard with macro firmware is connected. */}
+      <div class="frame ed-macros" aria-labelledby="ed-macros-h">
+        <div class="ed-macros__head">
+          <h2 id="ed-macros-h">Macros</h2>
+          <p>
+            A macro types a whole line with one key. Write text as it is, and keys in braces: <code>{'{Win+Shift+S}'}</code>,
+            <code>{'{Enter}'}</code>, <code>{'{pause 0.5}'}</code>. Put a macro on a key under More, in the key's choices above.
+            Save keeps the macros on the keyboard.
+          </p>
+          <p class="t-small" data-ed-macro-room></p>
+        </div>
+        <div class="ed-macro-tools" role="group" aria-label="Add to the macro">
+          <span class="t-label muted">Add</span>
+          <button class="ed-choice" type="button" data-ed-token="{Enter}">Enter</button>
+          <button class="ed-choice" type="button" data-ed-token="{Tab}">Tab</button>
+          <button class="ed-choice" type="button" data-ed-token="{Esc}">Esc</button>
+          <button class="ed-choice" type="button" data-ed-token="{Backspace}">Backspace</button>
+          <button class="ed-choice" type="button" data-ed-token="{pause 0.5}">Pause</button>
+          <span class="ed-sc">
+            {['Ctrl', 'Shift', 'Alt', 'AltGr', 'Win'].map((m) => <label class="ed-sc__mod"><input type="checkbox" value={m} data-ed-sc-mod />{m}</label>)}
+            <select aria-label="Key" data-ed-sc-key></select>
+            <select aria-label="How" data-ed-sc-mode>
+              <option value="tap">press and let go</option>
+              <option value="hold">hold down</option>
+              <option value="let go">let go</option>
+            </select>
+            <button class="ed-choice" type="button" data-ed-sc-add>Add shortcut</button>
+          </span>
+        </div>
+        <div class="ed-macro-list" data-ed-macro-list></div>
       </div>
     </div>
   </section>
@@ -144,6 +180,39 @@ const layers = [
     .ed-choice[data-stock] { box-shadow: inset 0 -3px 0 var(--line-strong); }
     .ed-choice[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
     .ed-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    .ed-fw { margin: var(--s-3) 0 0; color: #9c1c30; }
+
+    /* The macros: only with a keyboard whose firmware keeps them. */
+    .ed-macros { display: none; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--s-4); margin-top: var(--s-5); padding: var(--s-5); }
+    .ed-macros > * { width: 100%; max-width: none; margin-inline: 0; }
+    [data-editor][data-macros] .ed-macros { display: flex; }
+    .ed-macros::before { display: none; }
+    .ed-macros__head h2 { margin: 0 0 var(--s-2); }
+    .ed-macros__head p { margin: 0 0 var(--s-2); max-width: 72ch; }
+    .ed-macros code { font-family: var(--font-mono); font-size: 0.92em; }
+    [data-ed-macro-room][data-kind='error'] { color: #9c1c30; }
+    .ed-macro-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+    .ed-macro-tools .ed-choice { min-height: 40px; padding: 0 var(--s-3); font-size: var(--t-small); font-weight: 500; }
+    .ed-sc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+    .ed-sc__mod { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-small); }
+    .ed-sc select { min-height: 40px; border: 1px solid var(--line-strong); border-radius: var(--r-sm, 6px); background: var(--bg); color: var(--ink); font: inherit; font-size: var(--t-small); padding: 0 var(--s-2); }
+    .ed-macro-list { display: flex; flex-direction: column; gap: var(--s-3); }
+    .ed-macro { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 6px var(--s-3); align-items: center; }
+    .ed-macro__name { font-size: var(--t-small); font-weight: 600; }
+    .ed-macro__line { min-height: 44px; width: 100%; border: 1px solid var(--line-strong); border-radius: var(--r-sm, 6px); background: var(--bg); color: var(--ink); font: 16px / 1.3 var(--font-mono); padding: 0 var(--s-3); }
+    .ed-macro__preview, .ed-macro__note { grid-column: 2; }
+    .ed-macro__preview { display: flex; flex-wrap: wrap; gap: 4px; }
+    .ed-macro__preview:empty { display: none; }
+    .ed-macro__note { margin: 0; color: #9c1c30; }
+    .ed-chip { padding: 2px 8px; border-radius: 999px; font-size: var(--t-small); line-height: 1.6; border: 1px solid var(--line-strong); white-space: pre; }
+    .ed-chip--chars { border-color: transparent; background: color-mix(in oklab, var(--ink) 8%, transparent); }
+    .ed-chip--key { background: var(--bg); font-weight: 600; }
+    .ed-chip--pause { border-style: dashed; }
+    .ed-chip--hold { background: color-mix(in oklab, var(--accent) 35%, var(--bg)); }
+    @media (max-width: 639px) {
+      .ed-macro { grid-template-columns: minmax(0, 1fr); }
+      .ed-macro__preview, .ed-macro__note { grid-column: 1; }
+    }
     @media (max-width: 639px) {
       .ed-start .btn { width: 100%; }
     }

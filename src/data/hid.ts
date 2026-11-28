@@ -25,6 +25,7 @@ Object.assign(BASE, {
   PG_DN: kb(0x4e), RIGHT: kb(0x4f), LEFT: kb(0x50), DOWN: kb(0x51), UP: kb(0x52),
   LCTRL: kb(0xe0), LSHFT: kb(0xe1), LALT: kb(0xe2), LGUI: kb(0xe3), RCTRL: kb(0xe4), RSHFT: kb(0xe5), RALT: kb(0xe6), RGUI: kb(0xe7),
   ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`F${i + 1}`, kb(0x3a + i)])),
+  ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`F${i + 13}`, kb(0x68 + i)])), // F13-F24: no keyboard has them, so programs on the computer can use them as triggers
   C_AL_CALC: usage(CONSUMER, 0x192), C_VOL_UP: usage(CONSUMER, 0xe9), C_VOL_DN: usage(CONSUMER, 0xea), C_MUTE: usage(CONSUMER, 0xe2),
   C_PP: usage(CONSUMER, 0xcd), C_NEXT: usage(CONSUMER, 0xb5), C_PREV: usage(CONSUMER, 0xb6),
   // Characters that are a shifted key on a US keyboard (keys.h defines them with LS()).
@@ -48,7 +49,7 @@ export const SPECIAL: [name: string, label: string][] = [
   ['ENTER', 'Enter'], ['ESC', 'Esc'], ['TAB', 'Tab'], ['BSPC', 'Backspace'], ['DEL', 'Delete'], ['SPACE', 'Space'], ['CAPS', 'Caps Lock'],
   ['UP', 'Up'], ['DOWN', 'Down'], ['LEFT', 'Left'], ['RIGHT', 'Right'], ['HOME', 'Home'], ['END', 'End'], ['PG_UP', 'Page Up'], ['PG_DN', 'Page Down'], ['INS', 'Insert'],
   ['LSHFT', 'Shift'], ['LCTRL', 'Ctrl'], ['LALT', 'Alt'], ['LGUI', 'Win / Cmd'], ['RALT', 'AltGr'], ['RSHFT', 'Right Shift'], ['RCTRL', 'Right Ctrl'], ['RGUI', 'Right Win / Cmd'],
-  ...Array.from({ length: 12 }, (_, i) => [`F${i + 1}`, `F${i + 1}`] as [string, string]),
+  ...Array.from({ length: 24 }, (_, i) => [`F${i + 1}`, `F${i + 1}`] as [string, string]),
   ['PSCRN', 'Print Screen'], ['C_VOL_UP', 'Volume up'], ['C_VOL_DN', 'Volume down'], ['C_MUTE', 'Mute'], ['C_PP', 'Play / Pause'],
   ['C_NEXT', 'Next track'], ['C_PREV', 'Previous track'], ['C_AL_CALC', 'Calculator'],
 ];

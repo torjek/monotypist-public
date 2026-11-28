@@ -137,7 +137,7 @@ export function simulated(name: string, behaviors: Map<string, number>, stock: B
     name,
     behaviors,
     async layers() {
-      return live.map((bindings, id) => ({ id, name: ['Base', 'Blue', 'Red', 'Orange'][id] ?? `Layer ${id}`, bindings: bindings.map((b) => ({ ...b })) }));
+      return live.map((bindings, id) => ({ id, name: ['Base', 'Blue', 'Red', 'Orange', 'Macro storage'][id] ?? `Layer ${id}`, bindings: bindings.map((b) => ({ ...b })) }));
     },
     async set(layerId, position, binding) {
       if (!live[layerId]?.[position]) throw new StudioError('No such key.');
