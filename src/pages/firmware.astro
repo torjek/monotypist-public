@@ -21,25 +21,21 @@ const studio = [
 ];
 ---
 
-<Base title="Firmware" description="Firmware files for MonoTypist in English, Danish/Norwegian and Hungarian, how to copy one onto the keyboard, and how to change a key with ZMK Studio.">
+<Base title="Firmware" description="The firmware file for MonoTypist, for every language, how to copy it onto the keyboard, and how to change a key with ZMK Studio.">
   <section class="section fw-section" aria-labelledby="fw-h">
     <div class="wrap">
       <div class="grid fill hero-text">
         <div class="span-5 split-col fw-col">
           <div>
             <h1 id="fw-h">Firmware for the MonoTypist keyboard</h1>
-            <p>MonoTypist runs ZMK. Pick the file for the language on your keycaps and copy it onto the keyboard.</p>
+            <p>MonoTypist runs ZMK. One file serves every language: copy it onto the keyboard, and set the language on your keycaps in the <a class="link" href="/editor/">layout editor</a>.</p>
           </div>
 
           <ul class="rows fw-files">
-            {
-              firmware.map((f) => (
-                <li>
-                  <span class="rows__name">{f.name}</span>
-                  <a class="link fw-file" href={releaseBase + f.file} download>{f.file}</a>
-                </li>
-              ))
-            }
+            <li>
+              <span class="rows__name">{firmware.name}</span>
+              <a class="link fw-file" href={releaseBase + firmware.file} download>{firmware.file}</a>
+            </li>
             <li>
               <span class="rows__name">{settingsReset.name}</span>
               <a class="link fw-file" href={releaseBase + settingsReset.file} download>{settingsReset.file}</a>
@@ -50,7 +46,7 @@ const studio = [
             {flash.map((s, i) => <li><span class="step-num">{i + 1}</span><span>{s}</span></li>)}
           </ol>
           <p class="t-small fw-note">
-            The settings reset clears the changes you saved from ZMK Studio: flash it the same way, then your language file again.
+            A new version of the firmware keeps your language and your changed keys. The settings reset clears them: flash it the same way, then the firmware again, and set your language in the layout editor.
           </p>
         </div>
 

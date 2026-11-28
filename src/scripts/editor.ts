@@ -25,11 +25,14 @@ if (root) {
   const groups = { chars: $('[data-ed-chars]'), keys: $('[data-ed-keys]'), other: $('[data-ed-other]') };
   const actions = root.querySelectorAll<HTMLButtonElement>('[data-ed-action]');
   const fileInput = $<HTMLInputElement>('[data-ed-file]');
+  const langNow = $('[data-ed-lang]');
+  const switchBtn = $<HTMLButtonElement>('[data-ed-action="switch"]');
   const drawing = board(frame);
   const prefs = loadPrefs();
   const sim = import.meta.env.DEV ? new URLSearchParams(location.search).get('sim') : null;
 
-  let lang: Lang = prefs.lang;
+  let lang: Lang = prefs.lang; // the language picked above the drawing
+  let held: Lang | null = null; // the language whose layout the keyboard holds (most keys alike)
   let layer = 0; // index into LAYERS
   let device: Device | null = null;
   let current: Binding[][] = []; // per layer index, every matrix position
@@ -89,6 +92,11 @@ if (root) {
     deviceName.textContent = device?.name ?? '';
     actions.forEach((b) => (b.disabled = busy || ((b.dataset.edAction === 'save' || b.dataset.edAction === 'discard') && !dirty)));
     connectBtn.disabled = busy;
+    const nameOfLang = (l: Lang) => langs.find((x) => x.id === l)!.name;
+    langNow.textContent = held ? `The keyboard types ${nameOfLang(held)}.${held !== lang ? ` The drawing shows ${nameOfLang(lang)}.` : ''}` : '';
+    switchBtn.hidden = !held || held === lang;
+    switchBtn.textContent = `Switch the keyboard to ${nameOfLang(lang)}`;
+    switchBtn.disabled = busy;
     paintPanel();
   }
 
@@ -161,7 +169,9 @@ if (root) {
     current = layers.map((l) => l.bindings);
     layerIds = layers.map((l) => l.id);
   }
-  async function write(list: [number, number, Parsed][]) {
+  // Returns how many keys the firmware could not take, or null when writing failed (its error is shown).
+  async function write(list: [number, number, Parsed][]): Promise<number | null> {
+    let out: number | null = null;
     await run('Changing a key', async () => {
       let n = 0;
       let refused = 0;
@@ -177,7 +187,9 @@ if (root) {
       if (n) { dirty = true; say(`${n === 1 ? 'The key works' : `${n} keys work`} the new way now. Save to keep ${n === 1 ? 'it' : 'them'} after unplugging.`); }
       else if (!refused) say('Nothing to change.');
       if (refused) say(`${refused} key${refused === 1 ? '' : 's'} could not be set: the keyboard's firmware does not offer what ${refused === 1 ? 'it needs' : 'they need'}. Flash the current firmware from the Firmware page.`, 'error');
+      out = refused;
     });
+    return out;
   }
   // Which language the keyboard holds: the one whose delivered layout matches most keys.
   function guessLang(): Lang {
@@ -198,9 +210,9 @@ if (root) {
         say('Select MonoTypist in the list of USB devices your browser shows, then click Connect there.');
         device = await connectKeyboard();
       }
-      device.onLost = () => { device = null; current = []; picked = null; dirty = false; say('The keyboard was unplugged. Plug it in and click Connect.', 'error'); paint(); };
+      device.onLost = () => { device = null; current = []; picked = null; dirty = false; held = null; say('The keyboard was unplugged. Plug it in and click Connect.', 'error'); paint(); };
       await reload();
-      lang = guessLang();
+      held = lang = guessLang();
       choose(langList, lang);
       fillKeySelect();
       say('Click a key on the drawing to change it.');
@@ -213,6 +225,7 @@ if (root) {
     current = [];
     picked = null;
     dirty = false;
+    held = null;
     say('Disconnected.');
     paint();
   }
@@ -252,10 +265,22 @@ if (root) {
     const act = b.dataset.edAction;
     if (act === 'save') run('Saving', async () => { await device!.save(); dirty = false; say('Saved on the keyboard. The keys stay as they are after unplugging.'); });
     if (act === 'discard') run('Discarding', async () => { await device!.discard(); await reload(); dirty = false; say('Back to what was last saved on the keyboard.'); });
-    if (act === 'restore') {
-      if (!confirm(`Put every key back as delivered for ${langs.find((l) => l.id === lang)!.name}?`)) return;
-      write(stock(lang).map(([li, key, p]) => [li, key.position, p]));
-    }
+    if (act === 'restore' || act === 'switch') (async () => {
+      const name = langs.find((l) => l.id === lang)!.name;
+      const was = held;
+      const warn = 'This is going to overwrite your current settings. Make sure to export the configuration first, if you would like to use it again in the future.';
+      if (!confirm(act === 'switch' ? `Switch the keyboard to ${name}? ${warn}` : `Put every key back as delivered for ${name}? ${warn}`)) return;
+      // the whole layout of the picked language, saved straight away: it needs no second look
+      const refused = await write(stock(lang).map(([li, key, p]) => [li, key.position, p]));
+      if (refused === null) return;
+      if (dirty) await run('Saving', async () => { await device!.save(); dirty = false; });
+      held = guessLang();
+      paint();
+      if (dirty || refused) return; // the error is shown
+      say(was !== lang
+        ? `The keyboard types ${name} now, saved on it. Set your computer's keyboard language to ${name} too: the keyboard sends keys, and the computer reads them with its own layout.`
+        : `Every key is back as delivered for ${name}, saved on the keyboard.`);
+    })();
     if (act === 'export') {
       const data = exportLayout(lang, now);
       const a = document.createElement('a');
