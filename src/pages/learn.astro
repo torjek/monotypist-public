@@ -3,9 +3,10 @@
 // the order of the characters src/data/course.ts.
 import Base from '../layouts/Base.astro';
 import Tool from '../components/Tool.astro';
+import { langNames } from '../data/keyboard';
 ---
 
-<Base title="Typing course" description="A typing course for MonoTypist: one new character per level, in English, Danish/Norwegian or Hungarian. It runs in your browser, with or without the keyboard.">
+<Base title="Typing course" description={`A typing course for MonoTypist: one new character per level, in ${langNames()}. It runs in your browser, with or without the keyboard.`}>
   <Tool
     title="Typing course"
     lead="Each level adds one character. Type the new one right several times in a row and the next one joins; a character you miss comes back."

@@ -12,11 +12,37 @@ import layoutHu from './layout/hu.json';
 export type Lang = 'us' | 'da' | 'hu';
 export type Slot = 'base' | 'blue' | 'red' | 'orange';
 
-export const langs: { id: Lang; name: string }[] = [
+// Keycap sets the site does not offer for now. Their layout files, word lists and firmware stay; the
+// shop, the home page, the tour, the course, the speed test and the layout editor leave them out.
+// Hungarian was switched off on 2026-12-01; empty the list to offer it again.
+export const HIDDEN_LANGS: Lang[] = ['hu'];
+
+const allLangs: { id: Lang; name: string }[] = [
   { id: 'us', name: 'English' },
-  { id: 'da', name: 'Danish/Norwegian' }, // one layout for both: the same letters (æ ø å)
+  { id: 'da', name: 'Danish/Norwegian' }, // one keycap set for both: the same letters (æ ø å)
   { id: 'hu', name: 'Hungarian' },
 ];
+export const langs = allLangs.filter((l) => !HIDDEN_LANGS.includes(l.id));
+
+/** "English or Danish/Norwegian", "English, Danish/Norwegian or Hungarian": the keycap sets on offer. */
+export const langNames = () => {
+  const n = langs.map((l) => l.name);
+  return n.length < 3 ? n.join(' or ') : `${n.slice(0, -1).join(', ')} or ${n[n.length - 1]}`;
+};
+/** The number of keycap sets on offer, in words ("two"). */
+export const langCount = () => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][langs.length] ?? String(langs.length);
+
+// The languages the keyboard can type, for the layout editor: the keycap sets above, with Danish and
+// Norwegian apart. They share the keycaps, but a Norwegian computer reads a few keys differently (Æ and
+// Ø swapped; \, | and ´ on other keys), so the keyboard sends other key codes for the same legends.
+export type Layout = Lang | 'no';
+export const layouts: { id: Layout; name: string; keycaps: Lang }[] = ([
+  { id: 'us', name: 'English', keycaps: 'us' },
+  { id: 'da', name: 'Danish', keycaps: 'da' },
+  { id: 'no', name: 'Norwegian', keycaps: 'da' },
+  { id: 'hu', name: 'Hungarian', keycaps: 'hu' },
+] as { id: Layout; name: string; keycaps: Lang }[]).filter((l) => !HIDDEN_LANGS.includes(l.keycaps));
+export const keycapsOf = (l: Layout): Lang => layouts.find((x) => x.id === l)?.keycaps ?? 'us';
 
 // Which thumb key, held, turns on which layer. The layer is named after the colour of its legends.
 export const thumbLayer = { space: 'blue', enter: 'red', delete: 'orange' } as const;
@@ -78,7 +104,7 @@ const blockPosition = layoutKeyboard.block.map((b) => b.position); // k0..k23 ->
 
 // legends[language][layer][key 0..23]: the character a block key types, '' where it types none.
 export const legends = Object.fromEntries(
-  langs.map(({ id }) => [
+  allLangs.map(({ id }) => [
     id,
     Object.fromEntries((['base', 'blue', 'red', 'orange'] as Slot[]).map((slot) => [slot, blockPosition.map((p) => files[id].legends[slot][p] ?? '')])),
   ]),

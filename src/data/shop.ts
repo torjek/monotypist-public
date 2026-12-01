@@ -4,6 +4,8 @@
 // then the shop's button is "Join the waitlist" and carries the choice into the home page's form.
 // Both stay null until the owner says so (see honlap/HANDOFF.md, T3).
 
+import { HIDDEN_LANGS } from './keyboard';
+
 /** The Stripe Payment Link (https://buy.stripe.com/...). Public by design; never a secret key. */
 // LOCAL TEST ONLY (2026-11-20): Stripe test-mode link, redirects to localhost. Do not commit.
 export const paymentLink: string | null = 'https://buy.stripe.com/test_dRmeVfgIv8kS0yNdWt2oE00';
@@ -61,7 +63,7 @@ export interface Option {
 }
 
 // In the order the shop shows them.
-export const options: Option[] = [
+export const options: Option[] = (<Option[]>[
   {
     id: 'hand',
     name: 'Hand',
@@ -93,7 +95,7 @@ export const options: Option[] = [
       { form: 'English', label: 'English', code: 'EN', lang: 'us' },
       // One layout for Danish and Norwegian: the same three letters, æ ø å.
       { form: 'Danish/Norwegian', label: 'Danish/Norwegian', code: 'DA', lang: 'da' },
-      { form: 'Hungarian', label: 'Hungarian', code: 'HU', lang: 'hu' },
+      { form: 'Hungarian', label: 'Hungarian', code: 'HU', lang: 'hu' }, // left out while HIDDEN_LANGS holds it (keyboard.ts)
       // Languages that need at most three letters beyond English (German four, with ß): no legends or
       // firmware yet, so they are waitlist only, and the drawing keeps the English legends.
       { form: 'Swedish', label: 'Swedish', code: 'SV', note: 'Waitlist', soon: true },
@@ -110,7 +112,7 @@ export const options: Option[] = [
       { form: 'NuPhy linear', label: 'NuPhy linear', code: 'LIN' },
     ],
   },
-];
+]).map((o) => ({ ...o, values: o.values.filter((v) => !v.lang || !HIDDEN_LANGS.includes(v.lang)) }));
 
 export type Choice = Record<Option['id'], string>; // option id -> the chosen value's `form`
 

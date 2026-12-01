@@ -1,7 +1,7 @@
 {
   "language": "hu",
   "source": "config/boards/shields/v4_2_hu/v4_2_hu.keymap, extracted on 2026-11-14 by tools/extract-layout.mjs",
-  "sensor": "&inc_dec_kp PG_DN PG_UP",
+  "sensor": "&knob_turn",
   "layers": {
     "base": [
       ["&kp ESC", "&kp C_AL_CALC", "&kp LG(DOT)", "&kp LS(LG(S))", "&mac_git", "&kp LG(V)", "&kp UP", "&kp UP", "&kp N6", "&kp N7", "&kp N8", "&kp N9", "&kp N0", "&kp ESC"],
@@ -9,7 +9,7 @@
       ["&kp BSPC", "&kp A", "&kp R", "&kp S", "&kp T", "&kp D", "&kp RIGHT", "&kp LEFT", "&mt RGUI O", "&mt RALT E", "&mt RCTRL I", "&mt RSHFT N", "&kp K", "&kp BSPC"],
       ["&td_shift", "&kp Z", "&kp X", "&kp C", "&kp V", "&kp B", "&kp LEFT", "&kp RIGHT", "&kp M", "&kp H", "&kp COMMA", "&kp DOT", "&kp SLASH", "&kp RSHFT"],
       ["&kp N1", "&kp LCTRL", "&kp LALT", "&kp LGUI", "&lt RED ENTER", "&lt BLUE SPACE", "&kp M", "&kp M", "&kp N9", "&kp N8", "&kp RGUI", "&kp BSPC", "&lt NAV SPACE", "&kp N0"],
-      ["&kp N4", "&kp N5", "&kp N6", "&kp N7", "&kp N8", "&lt ORANGE DEL", "&kp N9", "&kp N1", "&kp N5", "&kp N4", "&kp N3", "&kp N2", "&kp LSHFT", "&kp N6"]
+      ["&kp PG_UP", "&kp PG_DN", "&kp N6", "&kp N7", "&kp N8", "&lt ORANGE DEL", "&kp N9", "&kp N1", "&kp N5", "&kp N4", "&kp N3", "&kp N2", "&kp LSHFT", "&kp N6"]
     ],
     "blue": [
       ["&kp GRAVE", "&kp N0", "&kp N9", "&kp N8", "&kp N7", "&kp N6", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],

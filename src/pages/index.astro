@@ -10,6 +10,7 @@ import Base from '../layouts/Base.astro';
 import KeyboardTour from '../components/KeyboardTour.astro';
 import { mainAction } from '../data/site';
 import { options as shopOptions, prices, leadTime } from '../data/shop';
+import { langs, langNames } from '../data/keyboard';
 
 const img = '/img/product';
 // The form's language list is the shop's, so the two never differ.
@@ -21,33 +22,33 @@ const heroSizes = '(max-width: 639px) 100vw, 92vw';
 
 const controls = [
   {
+    title: 'Touchpad',
+    text: 'Integrated cursor control.',
+    src: `${img}/detail-touchpad.webp`,
+    alt: 'The touchpad set into the housing',
+    size: 800,
+    srcset: `${img}/detail-touchpad-480.webp 480w, ${img}/detail-touchpad.webp 800w`,
+  },
+  {
     title: 'Knob',
-    text: 'Turn the knob beside ALT for Page Down one way and Page Up the other.',
+    text: 'For scrolling or volume adjustment.',
     src: `${img}/detail-knob.webp`,
     alt: 'The scroll knob next to the ALT key',
     size: 614,
   },
   {
     title: '5-way switch',
-    text: 'Push the cross-shaped switch to move the cursor up, down, left or right.',
+    text: 'Extra option for navigation.',
     src: `${img}/detail-switch.webp`,
     alt: 'The cross-shaped five-way switch',
     size: 574,
-  },
-  {
-    title: 'Touchpad',
-    text: 'Slide a finger on the touchpad beside the keys to move the mouse pointer.',
-    src: `${img}/detail-touchpad.webp`,
-    alt: 'The touchpad set into the housing',
-    size: 800,
-    srcset: `${img}/detail-touchpad-480.webp 480w, ${img}/detail-touchpad.webp 800w`,
   },
 ];
 
 const options = [
   { name: 'Black or light pink housing', value: '2 colours' },
   { name: 'Detailed or Minimal keycaps', value: '2 sets' },
-  { name: 'English, Danish/Norwegian or Hungarian legends', value: '3 languages' },
+  { name: `${langNames()} legends`, value: `${langs.length} languages` },
   { name: 'Swedish, Finnish, German or Spanish legends', value: 'Waitlist' },
   { name: 'NuPhy tactile or linear switches', value: '2 types' },
 ];
@@ -56,18 +57,18 @@ const options = [
 const practice = [
   {
     title: 'Typing course',
-    text: 'The course adds letters as you master them.',
+    text: "The course teaches you how to use the keyboard step by step. It introduces a new character until you've mastered everything.",
     href: '/learn/',
-    action: 'Start the typing course',
+    action: 'Start the course',
     src: '/img/practice/learn.webp',
     small: '/img/practice/learn-520.webp',
     alt: 'The typing course: the letters to type, the characters still to learn, and the level and speed',
   },
   {
     title: 'Speed test',
-    text: 'The test counts words per minute.',
+    text: 'Test how fast you can type.',
     href: '/test/',
-    action: 'Take the speed test',
+    action: 'Take a test',
     src: '/img/practice/test.webp',
     small: '/img/practice/test-520.webp',
     alt: 'The speed test: a run of common words to type',
@@ -99,7 +100,10 @@ const practice = [
       #practice .section-head { max-width: 960px; }
       #practice .section-head > .t-label { font-size: var(--t-label); }
       #practice .panel { --p-h: 180px; }
-      #practice .panel > img { object-fit: cover; object-position: top center; }
+      #practice .panel > img { object-fit: cover; object-position: top center; transition: transform 240ms var(--ease); }
+      #practice .panel { position: relative; overflow: hidden; }
+      #practice .panel__go { position: absolute; inset: 0; }
+      #practice .panel:hover > img { transform: scale(1.02); }
       /* A link inside a sentence: underlined words only (the kit's .link adds an arrow, which breaks the line). */
       .faq p a { font-weight: 500; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
       .faq p a:hover { text-decoration-color: currentColor; }
@@ -145,9 +149,9 @@ const practice = [
       <div class="hero-text hero__in">
         <div class="hero__head">
           <div>
-            <h1 id="hero-h">A keyboard for one hand</h1>
+            <h1 id="hero-h">Type with one hand, efficiently</h1>
             <p class="hero__lead">
-              MonoTypist is a mechanical keyboard with every letter, number and symbol on 29 keys under your left hand.
+              MonoTypist lets you type every letter, number and symbol. Optimally placed for one-handed use.
             </p>
           </div>
           <div class="btn-row">
@@ -231,7 +235,7 @@ const practice = [
     <div class="wrap">
       <div class="section-head">
         <p class="t-label">For owners</p>
-        <h2 id="practice-h" class="mo-wh__text">A typing course and a speed test come with the keyboard, and both run in your browser.</h2>
+        <h2 id="practice-h" class="mo-wh__text">A typing course and a speed test come with the keyboard.</h2>
       </div>
       <div class="grid fill">
         {
@@ -242,6 +246,8 @@ const practice = [
               <p><a class="link" href={c.href}>{c.action}</a></p>
               <div class="panel">
                 <img class="frame__img" src={c.src} srcset={`${c.small} 520w, ${c.src} 1040w`} sizes="(max-width: 1023px) 92vw, 46vw" alt={c.alt} width="1040" height="660" loading="lazy" decoding="async" />
+                {/* The picture opens the page too; the link above is the one for keyboards and screen readers. */}
+                <a class="panel__go" href={c.href} tabindex="-1" aria-hidden="true"></a>
               </div>
             </article>
           ))
@@ -257,8 +263,12 @@ const practice = [
           <h2 id="questions-h">Questions</h2>
           <div class="faq">
             <div class="faq__item">
+              <h3>Who is this keyboard for?</h3>
+              <p>It is a complete redesign of the standard computer keyboard for efficiency, which means it is very different from a standard keyboard and has a steep learning curve. Therefore it is mainly recommended for people who are looking for a long-term solution, as they are the ones who can benefit the most.</p>
+            </div>
+            <div class="faq__item">
               <h3>Can I remap the keyboard?</h3>
-              <p>Yes. It runs the open-source <a href="https://zmk.dev/">ZMK firmware</a>, so every key can be remapped. ZMK's online configurator, <a href="https://zmk.studio/">ZMK Studio</a>, changes keys from the browser over a USB cable, with no new firmware to install.</p>
+              <p>Yes, the keyboard is customisable via the online configurator. Once remapped, the keyboard remembers the change, even when connected to other devices.</p>
             </div>
             <div class="faq__item">
               <h3>Does the keyboard need a driver?</h3>
@@ -266,11 +276,11 @@ const practice = [
             </div>
             <div class="faq__item">
               <h3>When does it ship?</h3>
-              <p>Within {leadTime} of your order. Shipping is added at checkout, by country. To the USA it includes the import duty, so nothing is due at the door; elsewhere outside the EU, your country may charge import tax on delivery.</p>
+              <p>Within {leadTime} of your order. Shipping is added at checkout, by country.</p>
             </div>
             <div class="faq__item">
               <h3>Is there a right-hand keyboard?</h3>
-              <p>Not yet. Pick Right in the waitlist form and we email you when it is ready.</p>
+              <p>Not yet. Pick Right in the waitlist form and you get an email when it is ready.</p>
             </div>
           </div>
         </div>

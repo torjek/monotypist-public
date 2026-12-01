@@ -1,5 +1,6 @@
 // One place for the words and links the header and footer share.
 // Links that start with "#" are sections of the home page; on other pages they get a "/" in front.
+import { langCount } from './keyboard';
 
 export interface NavLink {
   href: string;
@@ -39,7 +40,7 @@ export const keyboardMenu: MenuCard[] = [
   {
     href: '#options',
     label: 'Options',
-    line: 'Two colours, two keycap sets, three languages',
+    line: `Two colours, two keycap sets, ${langCount()} languages`,
     image: '/img/product/nav-options.webp',
     alt: 'Light pink housing with Minimal keycaps',
   },

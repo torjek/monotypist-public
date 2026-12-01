@@ -1,7 +1,7 @@
 {
   "language": "da",
   "source": "config/boards/shields/v4_2_da/v4_2_da.keymap, extracted on 2026-11-14 by tools/extract-layout.mjs",
-  "sensor": "&inc_dec_kp PG_DN PG_UP",
+  "sensor": "&knob_turn",
   "layers": {
     "base": [
       ["&kp ESC", "&kp C_AL_CALC", "&kp LG(DOT)", "&kp LS(LG(S))", "&mac_git", "&kp LG(V)", "&kp UP", "&kp UP", "&kp N6", "&kp N7", "&kp N8", "&kp N9", "&kp N0", "&kp ESC"],
@@ -9,18 +9,18 @@
       ["&kp BSPC", "&kp A", "&kp R", "&kp S", "&kp T", "&kp D", "&kp RIGHT", "&kp LEFT", "&mt RGUI O", "&mt RALT E", "&mt RCTRL I", "&mt RSHFT N", "&kp K", "&kp BSPC"],
       ["&td_shift", "&kp Z", "&kp X", "&kp C", "&kp V", "&kp B", "&kp LEFT", "&kp RIGHT", "&kp M", "&kp H", "&kp COMMA", "&kp DOT", "&kp SLASH", "&kp RSHFT"],
       ["&kp N1", "&kp LCTRL", "&kp LALT", "&kp LGUI", "&lt RED ENTER", "&lt BLUE SPACE", "&kp M", "&kp M", "&kp N9", "&kp N8", "&kp RGUI", "&kp BSPC", "&lt NAV SPACE", "&kp N0"],
-      ["&kp N4", "&kp N5", "&kp N6", "&kp N7", "&kp N8", "&lt ORANGE DEL", "&kp N9", "&kp N1", "&kp N5", "&kp N4", "&kp N3", "&kp N2", "&kp LSHFT", "&kp N6"]
+      ["&kp PG_UP", "&kp PG_DN", "&kp N6", "&kp N7", "&kp N8", "&lt ORANGE DEL", "&kp N9", "&kp N1", "&kp N5", "&kp N4", "&kp N3", "&kp N2", "&kp LSHFT", "&kp N6"]
     ],
     "blue": [
-      ["&kp GRAVE", "&kp N0", "&kp N9", "&kp N8", "&kp N7", "&kp N6", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
+      ["&none", "&none", "&none", "&none", "&none", "&none", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&kp LEFT_BRACKET", "&kp SEMI", "&kp Y", "&kp U", "&kp L", "&kp J", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&kp SQT", "&kp O", "&kp I", "&kp E", "&kp N", "&kp H", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
-      ["&kp S", "&kp SLASH", "&kp DOT", "&kp COMMA", "&kp M", "&kp K", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
+      ["&none", "&kp SLASH", "&kp DOT", "&kp COMMA", "&kp M", "&kp K", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"]
     ],
     "red": [
-      ["&kp RIGHT_BRACKET", "&kp SPACE", "&kp RA(N3)", "&kp RA(N5)", "&kp RA(N4)", "&kp RA(RBKT)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
+      ["&kp LS(N4)", "&kp RIGHT_BRACKET", "&kp RA(N3)", "&kp RA(N5)", "&kp RA(N4)", "&kp RA(RBKT)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&kp LS(N2)", "&kp LS(NUHS)", "&kp KP_N7", "&kp KP_N8", "&kp KP_N9", "&kp LS(NUBS)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&kp NUHS", "&kp KP_N0", "&kp KP_N4", "&kp KP_N5", "&kp KP_N6", "&kp LS(N0)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&trans", "&kp MINUS", "&kp KP_N1", "&kp KP_N2", "&kp KP_N3", "&kp NUBS", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
@@ -28,10 +28,10 @@
       ["&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"]
     ],
     "orange": [
-      ["&kp GRAVE", "&kp RIGHT_BRACKET", "&kp LS(MINUS)", "&kp LS(GRAVE)", "&kp LS(RBKT)", "&kp EQUAL", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
+      ["&kp LS(EQUAL)", "&kp EQUAL", "&kp LS(MINUS)", "&kp LS(GRAVE)", "&kp LS(RBKT)", "&kp RA(M)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&kp PERCENT", "&kp RA(NUBS)", "&kp RA(EQUAL)", "&kp LS(N7)", "&kp LS(N1)", "&kp LS(N6)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
-      ["&kp LS(N7)", "&kp RA(N8)", "&kp LS(N8)", "&kp LS(N9)", "&kp RA(N9)", "&kp RA(N0)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
-      ["&trans", "&kp MINUS", "&kp LS(DOT)", "&kp LS(COMMA)", "&kp LS(N3)", "&kp RA(N2)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
+      ["&kp RA(N7)", "&kp RA(N8)", "&kp LS(N8)", "&kp LS(N9)", "&kp RA(N9)", "&kp RA(N0)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
+      ["&trans", "&kp LS(SLASH)", "&kp LS(DOT)", "&kp LS(COMMA)", "&kp LS(N3)", "&kp RA(N2)", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&kp EQUAL", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"],
       ["&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans", "&trans"]
     ]
@@ -499,8 +499,8 @@
       "47": "K"
     },
     "red": {
-      "0": "¨",
-      "1": " ",
+      "0": "¤",
+      "1": "¨",
       "2": "£",
       "3": "€",
       "4": "$",
@@ -524,25 +524,25 @@
       "47": "<"
     },
     "orange": {
-      "0": "½",
-      "1": "¨",
+      "0": "`",
+      "1": "´",
       "2": "?",
       "3": "§",
       "4": "^",
-      "5": "´",
+      "5": "µ",
       "14": "%",
       "15": "\\",
       "16": "|",
       "17": "/",
       "18": "!",
       "19": "&",
-      "28": "/",
+      "28": "{",
       "29": "[",
       "30": "(",
       "31": ")",
       "32": "]",
       "33": "}",
-      "43": "+",
+      "43": "_",
       "44": ":",
       "45": ";",
       "46": "#",

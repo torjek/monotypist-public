@@ -31,11 +31,18 @@ export function board(root: Element) {
     },
     relabel(lang: Lang) {
       root.querySelectorAll<SVGElement>('[data-slot]').forEach((el) => {
-        const s = legends[lang][el.dataset.slot as keyof (typeof legends)[Lang]][Number(el.dataset.k)] || '';
-        el.textContent = s;
-        // Not a letter: Minimal keycaps leave it off (Keyboard.astro).
-        if (el.dataset.slot === 'blue') el.classList.toggle('lg--sym', !/\p{L}/u.test(s));
+        legend(el, legends[lang][el.dataset.slot as keyof (typeof legends)[Lang]][Number(el.dataset.k)] || '');
       });
     },
   };
+}
+
+/** Writes one legend of the drawing: a character, '' for none, or ' ' for a space (drawn as a mark). */
+export function legend(el: Element, s: string) {
+  el.textContent = s === ' ' ? '' : s;
+  if (el instanceof SVGElement && el.dataset.slot === 'red') {
+    el.parentElement?.querySelector(`[data-sp="${el.dataset.k}"]`)?.setAttribute('display', s === ' ' ? 'inline' : 'none');
+  }
+  // Not a letter: Minimal keycaps leave it off (Keyboard.astro).
+  if (el instanceof SVGElement && el.dataset.slot === 'blue') el.classList.toggle('lg--sym', !/\p{L}/u.test(s));
 }

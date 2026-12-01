@@ -40,9 +40,14 @@ const padPoints = [
   [pad.x + pad.c, pad.y], [pad.x + pad.w - pad.c, pad.y], [pad.x + pad.w, pad.y + pad.c], [pad.x + pad.w, pad.y + pad.h - pad.c],
   [pad.x + pad.w - pad.c, pad.y + pad.h], [pad.x + pad.c, pad.y + pad.h], [pad.x, pad.y + pad.h - pad.c], [pad.x, pad.y + pad.c],
 ].map(([x, y]) => `${n(x)},${n(y)}`).join(' ');
+// The knob: drawn as wide as a keycap (its real size is knob.r), the inner circle is the press.
+const [kx, ky] = [n(knob.x * U), n(knob.y * U)];
+const kr = CAP / 2;
+const ki = n(kr * 0.66);
 const arm = fiveWay.arm * U;
 const fiveDirs = [
   { id: 'five-up', dx: 0, dy: -1 }, { id: 'five-down', dx: 0, dy: 1 }, { id: 'five-left', dx: -1, dy: 0 }, { id: 'five-right', dx: 1, dy: 0 },
+  { id: 'five-press', dx: 0, dy: 0 },
 ];
 const cross = `M${n(fiveWay.x * U - arm / 2)} ${n(fiveWay.y * U - arm * 1.5)}h${n(arm)}v${n(arm)}h${n(arm)}v${n(arm)}h${n(-arm)}v${n(arm)}h${n(-arm)}v${n(-arm)}h${n(-arm)}v${n(-arm)}h${n(arm)}z`;
 ---
@@ -51,10 +56,18 @@ const cross = `M${n(fiveWay.x * U - arm / 2)} ${n(fiveWay.y * U - arm * 1.5)}h${
   <path class="kb-house" d={outline} stroke-width={rim}></path>
   <polygon class="kb-pad" points={padPoints}></polygon>
   <rect class="kb-light" x={n(light.x * U)} y={n(light.y * U)} width={n(light.w * U)} height={n(light.h * U)} rx={n((light.h * U) / 2)}></rect>
-  <circle class="kb-knob" cx={n(knob.x * U)} cy={n(knob.y * U)} r={n(knob.r * U)}></circle>
-  <circle class="kb-knob__top" cx={n(knob.x * U)} cy={n(knob.y * U)} r={n(knob.r * U * 0.62)}></circle>
+  {/* The knob, drawn as wide as a keycap so its press reads like a key: WIN in the middle (what pressing
+      it sends as delivered), a mark above and below for turning it up and down. */}
+  <circle class="kb-knob" cx={kx} cy={ky} r={kr}></circle>
+  <circle class="kb-knob__top" cx={kx} cy={ky} r={ki}></circle>
+  <path class="kb-knob__turn" d={`M${kx} ${n(ky - kr + 3)}l4 5h-8z M${kx} ${n(ky + kr - 3)}l4 -5h-8z`}></path>
+  <text class="kb-word kb-knob__word" x={kx} y={n(ky + 4)}>WIN</text>
+  {/* Pressing the knob and turning it up or down, as areas a page can mark or click (the layout editor). */}
+  <circle class="kb-hit" data-key="knob" cx={kx} cy={ky} r={ki}></circle>
+  <path class="kb-hit" data-key="knob-up" d={`M${n(kx - kr)} ${ky}A${kr} ${kr} 0 0 1 ${n(kx + kr)} ${ky}H${n(kx + ki)}A${ki} ${ki} 0 0 0 ${n(kx - ki)} ${ky}Z`}></path>
+  <path class="kb-hit" data-key="knob-down" d={`M${n(kx - kr)} ${ky}A${kr} ${kr} 0 0 0 ${n(kx + kr)} ${ky}H${n(kx + ki)}A${ki} ${ki} 0 0 1 ${n(kx - ki)} ${ky}Z`}></path>
   <path class="kb-five" d={cross} transform={`rotate(${fiveWay.r} ${n(fiveWay.x * U)} ${n(fiveWay.y * U)})`}></path>
-  {/* The four directions of the 5-way switch, as areas a page can mark or click (the layout editor). */}
+  {/* The four directions of the 5-way switch and pressing its middle, as areas a page can mark or click (the layout editor). */}
   <g transform={`rotate(${fiveWay.r} ${n(fiveWay.x * U)} ${n(fiveWay.y * U)})`}>
     {
       fiveDirs.map((d) => (
@@ -72,9 +85,9 @@ const cross = `M${n(fiveWay.x * U - arm / 2)} ${n(fiveWay.y * U - arm * 1.5)}h${
           {caps[k]?.label && <text class="lg lg--base kb-mark" x="29" y="25">{caps[k].label}</text>}
           {!caps[k] && <text class="lg lg--base" x="17" y="25" data-k={k} data-slot="base">{us.base[k]}</text>}
           {k >= 6 && <text class:list={['lg lg--blue', { 'lg--sym': !isLetter(us.blue[k]) }]} x="41" y="25" data-k={k} data-slot="blue">{us.blue[k]}</text>}
-          {us.red[k] === ' '
-            ? <path class="lg lg--red kb-sp" d="M11 43v5h12v-5" />
-            : <text class="lg lg--red" x="17" y="49" data-k={k} data-slot="red">{us.red[k]}</text>}
+          {/* A space is drawn as a mark; board.ts shows it whenever the red legend is a space. */}
+          <path class="lg lg--red kb-sp" d="M11 43v5h12v-5" data-sp={k} display={us.red[k] === ' ' ? undefined : 'none'} />
+          <text class="lg lg--red" x="17" y="49" data-k={k} data-slot="red">{us.red[k] === ' ' ? '' : us.red[k]}</text>
           <text class="lg lg--orange" x="41" y="49" data-k={k} data-slot="orange">{us.orange[k]}</text>
         </g>
       </g>
@@ -115,6 +128,8 @@ const cross = `M${n(fiveWay.x * U - arm / 2)} ${n(fiveWay.y * U - arm * 1.5)}h${
   .kb-pad { fill: color-mix(in oklab, var(--kb-house) 86%, #fff); stroke: rgb(255 255 255 / 0.3); stroke-width: 1.5; }
   .kb-knob { fill: #a9a7a5; }
   .kb-knob__top, .kb-five { fill: #cfcdcb; }
+  .kb-knob__turn { fill: #e6e4e2; }
+  .kb-knob__word { font-size: 10px; fill: var(--ink); pointer-events: none; }
   .kb-five { stroke: #cfcdcb; stroke-width: 4; stroke-linejoin: round; }
   .kb-key { color: var(--ink); transition: transform 90ms ease-out; }
   .kb-hit { fill: transparent; stroke: none; }

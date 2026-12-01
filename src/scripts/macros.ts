@@ -14,7 +14,7 @@
 // keyboard language), so only the characters of that language's keycaps can be used.
 import { choices, specials } from './editor-model';
 import { MOD } from '../data/hid';
-import type { Lang } from '../data/keyboard';
+import type { Layout as Lang } from '../data/keyboard';
 
 export const SLOTS = 8;
 const KEYBOARD = 0x07;
@@ -70,7 +70,7 @@ export function writeMacros(macros: Step[][], capacity: number): number[] | null
 export const room = (capacity: number) => capacity - SLOTS;
 
 // ---- characters and key names in a language ----
-const LETTER = (c: string) => c.toLowerCase() !== c.toUpperCase();
+const LETTER = (c: string) => c !== 'µ' && c.toLowerCase() !== c.toUpperCase(); // µ: a sign, no capital
 const SHIFT = MOD.LS << 24;
 function charMap(lang: Lang) {
   const map = new Map<string, number>();

@@ -18,31 +18,31 @@ import { langs } from '../data/keyboard';
 const steps = [
   {
     id: 'press',
-    label: 'Press a key',
+    label: 'Press a key for its black letter',
     short: 'Key',
     text: 'Press a key and it types the black letter printed on it, as on any keyboard.',
   },
   {
     id: 'space',
-    label: 'Press/hold Space',
+    label: 'Hold/press Space for the blue letters',
     short: 'Space',
     text: 'Hold Space, or press it together with a key, and the key types its blue legend.',
   },
   {
     id: 'enter',
-    label: 'Press/hold Enter',
+    label: 'Hold/press Enter for the red numbers and symbols',
     short: 'Enter',
     text: 'Hold or press Enter with a key for the red legends: a number pad, with 4, 5 and 6 on the home row.',
   },
   {
     id: 'delete',
-    label: 'Press/hold Delete',
+    label: 'Hold/press Delete for the orange symbols',
     short: 'Delete',
     text: 'Hold or press Delete with a key for the orange symbols. Tapped alone, a thumb key does what its name says.',
   },
   {
     id: 'text',
-    label: 'Type a line',
+    label: 'Type a line with all four layers',
     short: 'Text',
     text: 'Together the four layers type sentences and code: the thumb presses Space, Enter or Delete with the key.',
   },
@@ -79,7 +79,9 @@ const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y=
 
     <div class="grid fill">
       <div class="frame frame--fill span-12 tour" data-visual data-tour data-step="press" data-layer="base">
-        <div class="tabs tour-langs" role="tablist" aria-label="Legends" data-tour-langs>
+        <div class="tour-lang-row">
+        <span class="tour-lang-label" id="tour-lang-label">Select a language:</span>
+        <div class="tabs tour-langs" role="tablist" aria-labelledby="tour-lang-label" data-tour-langs>
           {
             langs.map((l, i) => (
               <button class="tab" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} aria-label={l.name} data-lang={l.id} data-short={l.id === 'us' ? 'EN' : l.id === 'da' ? 'DA/NO' : l.id.toUpperCase()}>
@@ -87,6 +89,7 @@ const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y=
               </button>
             ))
           }
+        </div>
         </div>
 
         <div class="tour-screen">
@@ -122,6 +125,12 @@ const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y=
     .tour-steps .tab > span { display: none; }
     .tour-steps .tab::before { content: attr(data-short); }
   }
+  /* From a tablet up the buttons say what each step shows, so the sentence under the heading is
+     left to screen readers; on a phone the buttons have short names and the sentence stays. */
+  @media (min-width: 768px) {
+    .tour-texts { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .tour-steps .tab { height: auto; min-height: var(--btn-h-sm); padding: var(--s-2) var(--s-3); white-space: normal; line-height: 1.3; text-align: center; }
+  }
   @media (max-width: 639px) {
     /* Tighter, and the words one size down, so the heading, the steps and the drawing share one screen. */
     #layout .section-head--row { gap: var(--s-3); }
@@ -129,11 +138,8 @@ const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y=
   }
   @media (min-width: 1024px) {
     /* The heading across the top, the step's words under it on the left, the steps on the right. */
-    #layout .section-head--row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-4) var(--s-6); align-items: start; }
+    #layout .section-head--row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
     #layout .section-head--row > div:first-child { display: contents; }
-    #layout .section-head--row h2 { grid-column: 1 / -1; }
-    .tabs.tour-steps { width: auto; grid-template-columns: repeat(5, auto); }
-    .tour-steps .tab { padding: 0 var(--s-3); }
   }
   /* While the steps play on their own, a thin line along the foot of the step shows how far it has got. */
   .tour-steps .tab::after {
@@ -154,7 +160,9 @@ const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y=
     align-items: stretch; justify-content: stretch; gap: var(--s-3); padding: var(--s-4);
   }
   .tour::before { display: none; }
-  .tour-langs { grid-area: 1 / 1; flex-wrap: nowrap; align-self: center; }
+  .tour-lang-row { grid-area: 1 / 1; display: flex; align-items: center; gap: var(--s-3); align-self: center; }
+  .tour-lang-label { font-size: var(--t-small); font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .tour-langs { flex-wrap: nowrap; }
   .tour-screen { grid-area: 1 / 2; }
   .tour-kb { grid-area: 2 / 1 / 3 / 3; min-height: 0; }
   .tour-try { grid-area: 3 / 1 / 4 / 3; }
@@ -165,12 +173,13 @@ const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y=
     .tour { padding: var(--s-3); gap: var(--s-2); }
     .tour-kb { aspect-ratio: 592 / 496; }
     .tour-langs .tab { padding: 0 var(--s-3); }
+    .tour-lang-label { display: none; } /* no room beside the short names; the tab list keeps the label */
     .tour-langs .tab > span { display: none; }
     .tour-langs .tab::after { content: attr(data-short); }
   }
   @media (min-width: 1024px) {
     .tour { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-4) var(--s-5); padding: var(--s-5); }
-    .tour-langs { justify-self: start; }
+    .tour-lang-row { justify-self: start; }
     .tour-screen { grid-area: 2 / 1; }
     .tour-kb { grid-area: 1 / 2 / 4 / 3; }
     .tour-try { grid-area: 3 / 1; }
@@ -235,7 +244,7 @@ const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y=
   import { typer } from '../scripts/typer';
 
   // What step 5 types: a sentence in the language of the legends, then a line of C. Every character
-  // must be on the keycaps of that language (Danish has no "{", Hungarian no ";").
+  // must be on the keycaps of that language (Hungarian has no ";").
   const SENTENCE = {
     us: 'Meet me at 7:30, ok?',
     da: 'Vi ses på fredag kl. 7:30!',
@@ -328,12 +337,16 @@ const pauseIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y=
       return out;
     }
 
-    // Block keys by number: 13 A, 14 R, 15 S, 16 T, 17 D, 10 P, 21 C.
+    // Block keys by number: 10 P, 13 A, 14 R, 15 S, 16 T, 17 D, 19 Z, 21 C, 22 V, 23 B. Each step types a
+    // word long enough to read its button while it types; the same in every language: "start", "hello",
+    // "4+5=9", "(#@!)". Steps 1 to 4 wait 750 ms after the last key before the next step (Space: its
+    // release, 700 ms, and 50 more).
+    const keysOf = (list) => list.map((k) => ['key', k]);
     const stories = {
-      press: () => build('base', [['key', 21], ['key', 13], ['key', 14], ['rest', 2200]]),
-      space: () => build('all', [['hold', 'space'], ['key', 17], ['key', 14], ['release'], ['rest', 1500]]),
-      enter: () => build('all', [['hold', 'enter'], ['key', 14], ['key', 21], ['rest', 2200]]),
-      delete: () => build('all', [['hold', 'delete'], ['key', 14], ['key', 10], ['key', 15], ['rest', 2200]]),
+      press: () => build('base', [...keysOf([15, 16, 13, 14, 16]), ['rest', 750]]),
+      space: () => build('all', [['hold', 'space'], ...keysOf([17, 15, 10, 10, 13]), ['release'], ['rest', 50]]),
+      enter: () => build('all', [['hold', 'enter'], ...keysOf([14, 19, 15, 17, 10]), ['rest', 750]]),
+      delete: () => build('all', [['hold', 'delete'], ...keysOf([14, 22, 23, 10, 15]), ['rest', 750]]),
       text: () => build('all', [['type', SENTENCE[lang]], ['rest', 2000], ['clear'], ['type', CODE], ['rest', 2600]]),
     };
 

@@ -1,19 +1,22 @@
 // The script of /editor/. The logic is in editor-model.ts, the USB connection in studio.ts; this file
 // wires them to the page: the drawing, the layer and language choices, the picker and the actions.
-import { board } from './board';
-import { loadPrefs, savePrefs, choose, onChoice } from './prefs';
-import { langs, type Lang } from '../data/keyboard';
+import { board, legend } from './board';
+import { deadKeys } from '../data/charsets';
+import { loadPrefs, savePrefs, choose, onChoice, read as readStore, write as writeStore } from './prefs';
+import { layouts, keycapsOf, type Layout as Lang } from '../data/keyboard';
 import {
-  LAYERS, keys, keyById, isThumb, NAMED, parse, describe, legendText, same, choices, specials, stock, stockBinding,
-  exportLayout, importLayout, type Parsed, type PhysKey,
+  LAYERS, keys, keyById, isThumb, isKnobTurn, NAMED, parse, legendText, same, choices, specials, stock, stockBinding, stockLegend,
+  exportLayout, importLayout, type Parsed, type PhysKey, type Choice,
 } from './editor-model';
 import { connectKeyboard, simulated, webSerial, type Device, type Binding, type DeviceLayer } from './studio';
 import { SLOTS, readMacros, writeMacros, room, parseLine, formatLine, previewPieces } from './macros';
 
-// The firmware this editor is written for. The firmware names a do-nothing macro "MonoTypist firmware N"
-// (zmk_2025, monotypist.keymap.dtsi); older firmware has no such name (level 1 if it names the Shift
-// key, else 0). 2: one firmware for every language, and macros.
-const FIRMWARE = 2;
+// The firmware this editor is written for. The firmware names a do-nothing macro "MonoTypist firmware
+// <version>" (zmk_2025, monotypist.keymap.dtsi, the same number as its release tag); firmware without
+// that name is older. 1.0: one firmware for every language, and macros.
+const FIRMWARE = '1.0';
+/** "1.2" -> a number that orders versions (1.10 after 1.9); 0 for none. */
+const versionRank = (v: string | null) => (v ? v.split('.').reduce((n, part, i) => n + Number(part) * 1000 ** (2 - i), 0) : 0);
 
 const root = document.querySelector<HTMLElement>('[data-editor]');
 if (root) {
@@ -25,10 +28,14 @@ if (root) {
   const connectBtn = $<HTMLButtonElement>('[data-ed-connect]');
   const disconnectBtn = $<HTMLButtonElement>('[data-ed-disconnect]');
   const deviceName = $('[data-ed-device]');
-  const keySelect = $<HTMLSelectElement>('[data-ed-key]');
-  const nowEl = $('[data-ed-now]');
+  const keyNow = $('[data-ed-key]'); // the picked key, as text
   const warnEl = $('[data-ed-warn]');
-  const groups = { chars: $('[data-ed-chars]'), keys: $('[data-ed-keys]'), other: $('[data-ed-other]') };
+  const groups = {
+    letters: $('[data-ed-letters]'), numbers: $('[data-ed-numbers]'), symbols: $('[data-ed-symbols]'),
+    other: $('[data-ed-other]'), macros: $('[data-ed-macro-keys]'),
+  };
+  const macrosHead = $('[data-ed-macros-h]');
+  const groupsEl = $('.ed-groups');
   const actions = root.querySelectorAll<HTMLButtonElement>('[data-ed-action]');
   const fileInput = $<HTMLInputElement>('[data-ed-file]');
   const langNow = $('[data-ed-lang]');
@@ -40,7 +47,11 @@ if (root) {
   const prefs = loadPrefs();
   const sim = import.meta.env.DEV ? new URLSearchParams(location.search).get('sim') : null;
 
-  let lang: Lang = prefs.lang; // the language picked above the drawing
+  // The editor remembers its own language: Norwegian is not a choice of the course and the speed test,
+  // which keep the keycap set (prefs.lang).
+  const EDITOR_LANG = 'monotypist.editor-lang';
+  const kept = readStore<string>(EDITOR_LANG, '');
+  let lang: Lang = layouts.find((l) => l.id === kept && l.keycaps === prefs.lang)?.id ?? prefs.lang; // the language picked above the drawing
   let held: Lang | null = null; // the language whose layout the keyboard holds (most keys alike)
   let layer = 0; // index into LAYERS
   let device: Device | null = null;
@@ -49,7 +60,8 @@ if (root) {
   let picked: PhysKey | null = null;
   let dirty = false;
   let busy = false;
-  let level = 0; // the firmware's level (FIRMWARE above)
+  let version: string | null = null; // the firmware's version, from its name (FIRMWARE above)
+  const fwCurrent = () => versionRank(version) >= versionRank(FIRMWARE); // firmware new enough for this editor
   let storage: DeviceLayer | null = null; // the layer "Macro storage", as the keyboard holds it
   let lines: string[] = []; // each macro as the owner writes it (src/scripts/macros.ts)
   let macrosDirty = false; // lines changed since they were read or saved
@@ -85,7 +97,7 @@ if (root) {
 
   // ---- the drawing ----
   function paint() {
-    drawing.relabel(lang);
+    drawing.relabel(keycapsOf(lang));
     frame.dataset.layer = LAYERS[layer];
     for (const key of keys) {
       const el = frame.querySelector(`[data-key="${key.id}"]`);
@@ -95,7 +107,7 @@ if (root) {
           const text = frame.querySelector(`[data-slot="${slot}"][data-k="${key.id.slice(1)}"]`);
           const p = now(li, key.position);
           const t = p && legendText(lang, p);
-          if (text && t !== null && t !== undefined) text.textContent = t;
+          if (text && t !== null && t !== undefined) legend(text, t);
         });
       }
       const p = now(layer, key.position);
@@ -106,12 +118,14 @@ if (root) {
     root.toggleAttribute('data-busy', busy);
     deviceName.textContent = device?.name ?? '';
     actions.forEach((b) => (b.disabled = busy || ((b.dataset.edAction === 'save' || b.dataset.edAction === 'discard') && !dirty && !macrosDirty)));
-    fwEl.hidden = !device || level >= FIRMWARE;
-    root.toggleAttribute('data-macros', !!device && level >= FIRMWARE && !!storage);
+    fwEl.hidden = !device || fwCurrent();
+    root.toggleAttribute('data-macros', !!device && fwCurrent() && !!storage);
     connectBtn.disabled = busy;
     paintMacros();
-    const nameOfLang = (l: Lang) => langs.find((x) => x.id === l)!.name;
-    langNow.textContent = held ? `The keyboard types ${nameOfLang(held)}.${held !== lang ? ` The drawing shows ${nameOfLang(lang)}.` : ''}` : '';
+    const nameOfLang = (l: Lang) => layouts.find((x) => x.id === l)!.name;
+    langNow.textContent = held
+      ? `The keyboard types ${nameOfLang(held)}. ${version ? `(Firmware version ${version})` : '(Older firmware)'}${held !== lang ? ` The drawing shows ${nameOfLang(lang)}.` : ''}`
+      : '';
     switchBtn.hidden = !held || held === lang;
     switchBtn.textContent = `Switch the keyboard to ${nameOfLang(lang)}`;
     switchBtn.disabled = busy;
@@ -119,15 +133,27 @@ if (root) {
   }
 
   // ---- the picker ----
-  const stockLegendFor = (key: PhysKey) => { const p = parse(stockBinding(lang, 'base', key.position)); return p.kind === 'kp' ? describe(lang, p) : ''; };
-  function fillKeySelect() {
-    keySelect.innerHTML = '<option value="">Pick a key</option>';
+  const isLetter = (s: string) => s.length === 1 && s !== 'µ' && s.toLowerCase() !== s.toUpperCase(); // µ is a sign here
+  // The block keys that type no letter, by what is printed on them.
+  const CAP_NAMES: Record<number, string> = { 0: 'Esc', 1: 'M1', 2: 'M2', 3: 'M3', 4: 'M4', 5: 'M5', 6: 'Tab', 12: 'Backspace', 18: 'Shift' };
+  function keyLabel(key: PhysKey) {
+    if (/^k\d+$/.test(key.id)) {
+      const k = Number(key.id.slice(1));
+      const legend = stockLegend(lang, 'base', key.position);
+      if (isLetter(legend)) return `${legend} (${key.name})`; // a letter key: also where it sits
+      if (CAP_NAMES[k]) return CAP_NAMES[k];
+    }
+    return key.name[0].toUpperCase() + key.name.slice(1);
+  }
+  /** The drawing's keys as buttons: reachable with Tab once a keyboard is connected, named for screen readers. */
+  function labelKeys() {
     for (const key of keys) {
-      const o = document.createElement('option');
-      o.value = key.id;
-      const legend = /^k\d+$/.test(key.id) ? stockLegendFor(key) : '';
-      o.textContent = legend ? `${legend} (${key.name})` : key.name[0].toUpperCase() + key.name.slice(1);
-      keySelect.append(o);
+      const el = frame.querySelector(`[data-key="${key.id}"]`);
+      if (!el) continue;
+      el.setAttribute('tabindex', device ? '0' : '-1');
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', keyLabel(key));
+      el.setAttribute('aria-pressed', String(picked?.id === key.id));
     }
   }
   function button(label: string, pressed: boolean, isStock: boolean, act: () => void, aria?: string) {
@@ -141,38 +167,78 @@ if (root) {
     b.addEventListener('click', act);
     return b;
   }
+  // The order of the symbols in the picker: space, punctuation, quotes and accents, each bracket pair
+  // opening then closing, arithmetic, then the rest. A symbol missing here goes last.
+  const SYMBOL_ORDER = [
+    ' ', '.', ',', ':', ';', '!', '?', "'", '"', '`', '´', '¨', '^', '~', 'ˇ', '˘', '˛', '˙', '˝', '¸', '°',
+    '(', ')', '[', ']', '{', '}', '<', '>',
+    '+', '-', '*', '/', '=', '%', '½', '×', '÷',
+    '&', '|', '\\', '_', '#', '@', '$', '€', '£', '¤', 'µ', '§',
+  ];
   function paintPanel() {
-    keySelect.value = picked?.id ?? '';
+    keyNow.textContent = picked ? keyLabel(picked) : 'none yet';
+    labelKeys();
+    // Rebuilding the buttons empties the scrolling list for a moment: keep where it was scrolled to, and
+    // the button that had the focus.
+    const scroll = groupsEl.scrollTop;
+    const had = document.activeElement instanceof HTMLButtonElement && groupsEl.contains(document.activeElement)
+      ? { group: document.activeElement.parentElement, text: document.activeElement.textContent } : null;
     Object.values(groups).forEach((g) => g.replaceChildren());
+    macrosHead.hidden = !(fwCurrent() && storage);
     warnEl.hidden = true;
     root.toggleAttribute('data-picked', !!picked);
-    if (!device || !picked) { nowEl.textContent = device ? 'Click a key on the drawing, or pick one in the list.' : ''; return; }
+    root.toggleAttribute('data-locked', !!picked && isThumb(picked.id));
+    root.toggleAttribute('data-knob-turn', !!picked && isKnobTurn(picked.id));
+    if (!device || !picked) return;
     const key = picked;
+    if (isThumb(key.id)) {
+      warnEl.hidden = false;
+      warnEl.textContent = 'The thumb keys switch the layers, so they cannot be changed.';
+      return;
+    }
     const p = now(layer, key.position);
     const st = stockAt(layer, key.position);
-    nowEl.textContent = `${key.name[0].toUpperCase() + key.name.slice(1)}, ${LAYERS[layer]} layer: ${p ? describe(lang, p) : '?'}${p && !same(p, st) ? `. As delivered: ${describe(lang, st)}` : ''}`;
-    if (isThumb(key.id) && layer === 0) {
-      warnEl.hidden = false;
-      warnEl.textContent = 'This thumb key switches a layer while held. Give it a plain key and that layer, with its combos, cannot be reached until you put it back with "As delivered".';
-    }
     const isNow = (q: Parsed) => !!p && same(p, q);
+    // Each character once: a character printed on two keycaps (two key codes, such as the two zeros) shows
+    // the one this key has now or had when delivered, else the first. Letters in the language's
+    // alphabetical order, digits 0 to 9.
+    const byLabel = new Map<string, Choice>();
     for (const c of choices(lang)) {
       const q: Parsed = { kind: 'kp', value: c.value };
-      groups.chars.append(button(c.label === ' ' ? '␣' : c.label, isNow(q), same(q, st), () => write([[layer, key.position, q]]), c.label === ' ' ? 'Space' : undefined));
+      if (!byLabel.has(c.label) || isNow(q) || same(q, st)) byLabel.set(c.label, c);
+    }
+    const order = new Intl.Collator(lang === 'us' ? 'en' : lang);
+    const dead = deadKeys(lang);
+    const chars = [...byLabel.values()];
+    const letters = chars.filter((c) => isLetter(c.label)).sort((a, b) => order.compare(a.label, b.label));
+    const digits = chars.filter((c) => /^\d$/.test(c.label)).sort((a, b) => Number(a.label) - Number(b.label));
+    const symbolRank = (s: string) => { const i = SYMBOL_ORDER.indexOf(s); return i < 0 ? SYMBOL_ORDER.length : i; };
+    const symbols = chars.filter((c) => !isLetter(c.label) && !/^\d$/.test(c.label)).sort((a, b) => symbolRank(a.label) - symbolRank(b.label));
+    for (const [where, list] of [[groups.letters, letters], [groups.numbers, digits], [groups.symbols, symbols]] as const) {
+      for (const c of list) {
+        const q: Parsed = { kind: 'kp', value: c.value };
+        const aria = c.label === ' ' ? 'Space' : dead.has(c.label) ? `${c.label}, an accent key: it types with the next key` : undefined;
+        const b = button(c.label === ' ' ? '␣' : c.label, isNow(q), same(q, st), () => write([[layer, key.position, q]]), aria);
+        if (dead.has(c.label)) b.title = 'Accent key: it types nothing until the next key (Space types the accent itself)';
+        where.append(b);
+      }
     }
     for (const c of specials) {
       const q: Parsed = { kind: 'kp', value: c.value };
-      groups.keys.append(button(c.label, isNow(q), same(q, st), () => write([[layer, key.position, q]])));
+      groups.other.append(button(c.label, isNow(q), same(q, st), () => write([[layer, key.position, q]])));
     }
-    const other: [string, Parsed][] = [['Transparent', { kind: 'trans' }], ['Nothing', { kind: 'none' }]];
+    const other: [string, Parsed][] = [['Nothing', { kind: 'none' }]];
     for (const [label, q] of other) groups.other.append(button(label, isNow(q), same(q, st), () => write([[layer, key.position, q]])));
     groups.other.append(button('As delivered', !!p && same(p, st), false, () => write([[layer, key.position, st]])));
-    if (level >= FIRMWARE && storage) {
+    if (fwCurrent() && storage) {
       for (let slot = 0; slot < SLOTS; slot++) {
         const q: Parsed = { kind: 'macro', slot };
-        groups.other.append(button(`Macro ${slot + 1}`, isNow(q), false, () => write([[layer, key.position, q]])));
+        groups.macros.append(button(`Macro ${slot + 1}`, isNow(q), false, () => write([[layer, key.position, q]])));
       }
     }
+    groupsEl.scrollTop = scroll;
+    const again = had && [...(had.group?.children ?? [])].find((b) => b.textContent === had.text);
+    if (again instanceof HTMLElement) again.focus({ preventScroll: true });
   }
 
   // ---- the macros ----
@@ -308,7 +374,7 @@ if (root) {
   function guessLang(): Lang {
     let best: Lang = lang;
     let bestScore = -1;
-    for (const { id } of langs) {
+    for (const { id } of layouts) {
       const score = stock(id).filter(([li, key, p]) => { const q = now(li, key.position); return !!q && same(q, p); }).length;
       if (score > bestScore) { best = id; bestScore = score; }
     }
@@ -317,21 +383,19 @@ if (root) {
 
   async function connect() {
     await run('Connecting', async () => {
-      if (sim && langs.some((l) => l.id === sim)) {
+      if (sim && layouts.some((l) => l.id === sim)) {
         device = simDevice(sim as Lang);
       } else {
-        say('Select MonoTypist in the list of USB devices your browser shows, then click Connect there.');
+        say(''); // the steps above the button already say what to do in the browser's list
         device = await connectKeyboard();
       }
-      device.onLost = () => { device = null; current = []; picked = null; dirty = false; held = null; storage = null; macrosDirty = false; say('The keyboard was unplugged. Plug it in and click Connect.', 'error'); paint(); };
+      device.onLost = () => { device = null; current = []; picked = null; dirty = false; held = null; storage = null; version = null; macrosDirty = false; say('The keyboard was unplugged. Plug it in and click Connect.', 'error'); paint(); };
       await reload();
       held = lang = guessLang();
-      level = Math.max(0, ...[...device.behaviors.keys()].map((n) => Number(n.match(/^MonoTypist firmware (\d+)$/)?.[1] ?? 0)));
-      if (!level && device.behaviors.has(NAMED['&td_shift'])) level = 1;
+      version = [...device.behaviors.keys()].map((n) => n.match(/^MonoTypist firmware (\d+(?:\.\d+)*)$/)?.[1]).find((v) => v) ?? null;
       readStorage();
       choose(langList, lang);
-      fillKeySelect();
-      say('Click a key on the drawing to change it.');
+      say(''); // step 1 says what to do
     });
   }
   async function disconnect() {
@@ -343,6 +407,7 @@ if (root) {
     dirty = false;
     held = null;
     storage = null;
+    version = null;
     macrosDirty = false;
     say('Disconnected.');
     paint();
@@ -370,23 +435,39 @@ if (root) {
   // ---- the page's controls ----
   connectBtn.addEventListener('click', connect);
   disconnectBtn.addEventListener('click', disconnect);
+  /** Picks a key of the drawing. The knob's turns live on the base layer only, so they show it. */
+  function pick(key: PhysKey) {
+    picked = key;
+    if (isKnobTurn(key.id) && layer !== 0) {
+      layer = 0;
+      choose(layerList, LAYERS[0]);
+    }
+    paint();
+  }
   frame.addEventListener('click', (e) => {
     if (!device) return;
     const id = (e.target as Element).closest<SVGElement>('[data-key]')?.dataset.key;
     const key = id && keyById(id);
-    if (!key) return;
-    picked = key;
-    paint();
+    if (key) pick(key);
   });
-  keySelect.addEventListener('change', () => { picked = keyById(keySelect.value) ?? null; paint(); });
+  frame.addEventListener('keydown', (e) => {
+    if (!device || (e.key !== 'Enter' && e.key !== ' ')) return;
+    const id = (e.target as Element).closest<SVGElement>('[data-key]')?.dataset.key;
+    const key = id && keyById(id);
+    if (!key) return;
+    e.preventDefault();
+    pick(key);
+  });
   choose(langList, lang);
   choose(layerList, LAYERS[layer]);
-  onChoice(langList, (v) => { lang = v as Lang; prefs.lang = lang; savePrefs(prefs); fillKeySelect(); paint(); });
+  onChoice(langList, (v) => { lang = v as Lang; prefs.lang = keycapsOf(lang); savePrefs(prefs); writeStore(EDITOR_LANG, lang); paint(); });
   onChoice(layerList, (v) => { layer = LAYERS.indexOf(v as (typeof LAYERS)[number]); paint(); });
 
   actions.forEach((b) => b.addEventListener('click', () => {
     const act = b.dataset.edAction;
-    if (act === 'save') run('Saving', async () => {
+    if (act === 'save') {
+      if (!confirm('Save your changes on the keyboard?')) return;
+      run('Saving', async () => {
       if (macrosDirty) {
         const numbers = macroNumbers();
         if (typeof numbers === 'string') throw new Error(numbers);
@@ -396,10 +477,11 @@ if (root) {
       dirty = false;
       macrosDirty = false;
       say('Saved on the keyboard. The keys and macros stay as they are after unplugging.');
-    });
+      });
+    }
     if (act === 'discard') run('Discarding', async () => { await device!.discard(); await reload(); readStorage(); dirty = false; say('Back to what was last saved on the keyboard.'); });
     if (act === 'restore' || act === 'switch') (async () => {
-      const name = langs.find((l) => l.id === lang)!.name;
+      const name = layouts.find((l) => l.id === lang)!.name;
       const was = held;
       const warn = 'This is going to overwrite your current settings. Make sure to export the configuration first, if you would like to use it again in the future.';
       if (!confirm(act === 'switch' ? `Switch the keyboard to ${name}? ${warn}` : `Put every key back as delivered for ${name}? ${warn}`)) return;
@@ -408,7 +490,7 @@ if (root) {
       if (refused === null) return;
       held = guessLang();
       let macroNote = '';
-      if (level >= FIRMWARE && storage && lines.some((l) => l)) {
+      if (fwCurrent() && storage && lines.some((l) => l)) {
         const numbers = macroNumbers();
         if (typeof numbers === 'string') macroNote = ` The macros stay as they were: ${numbers}`;
         else await run('Changing the macros', async () => { await writeStorage(numbers); dirty = true; macrosDirty = false; });
@@ -457,14 +539,15 @@ if (root) {
   const scKey = $<HTMLSelectElement>('[data-ed-sc-key]');
   const keyNames = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'1234567890', ...specials.map((s) => s.label.split(' / ')[0]).filter((n) => !['Shift', 'Ctrl', 'Alt', 'Win', 'AltGr'].includes(n))];
   for (const n of [...new Set(keyNames)]) { const o = document.createElement('option'); o.value = o.textContent = n; scKey.append(o); }
+  const modButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-ed-sc-mod]')];
+  modButtons.forEach((b) => b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))));
   $('[data-ed-sc-add]').addEventListener('click', () => {
-    const mods = [...root.querySelectorAll<HTMLInputElement>('[data-ed-sc-mod]:checked')].map((m) => m.value);
+    const mods = modButtons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.edScMod!);
     const mode = $<HTMLSelectElement>('[data-ed-sc-mode]').value;
     const keyName = mode === 'tap' ? scKey.value : (mods[0] ?? scKey.value);
     insertToken(mode === 'tap' ? `{${[...mods, scKey.value].join('+')}}` : `{${mode} ${keyName}}`);
   });
 
   if (!webSerial() && !sim) root.setAttribute('data-no-usb', '');
-  fillKeySelect();
   paint();
 }

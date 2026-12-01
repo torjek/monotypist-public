@@ -3,13 +3,14 @@
 // the chart of the tries src/scripts/chart.ts, the words src/data/words.ts.
 import Base from '../layouts/Base.astro';
 import Tool from '../components/Tool.astro';
+import { langNames } from '../data/keyboard';
 import { wordsCredit } from '../data/words';
 
 const counts = [10, 25, 50, 100];
 const clocks = [0, 15, 30, 60];
 ---
 
-<Base title="Speed test" description="A typing speed test for MonoTypist in English, Danish/Norwegian or Hungarian, with a chart of your tries. It runs in your browser, with or without the keyboard.">
+<Base title="Speed test" description={`A typing speed test for MonoTypist in ${langNames()}, with a chart of your tries. It runs in your browser, with or without the keyboard.`}>
   <Tool
     title="Speed test"
     lead="A run of common words, by count or against the clock. Only the words typed right count towards the speed."

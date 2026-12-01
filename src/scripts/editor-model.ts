@@ -2,23 +2,29 @@
 // simulated keyboard. Everything comes from the layout files (src/data/layout, the firmware's source).
 //
 // Every physical key of the left-hand MonoTypist can change, on each of the four layers: the 24 block
-// keys, CTRL, ALT, the three thumb keys and the four directions of the 5-way switch. A key can become any
+// keys, CTRL, ALT, the four directions and the middle press of the 5-way switch, and the knob's press (the
+// editor leaves the three thumb keys as they are). A key can become any
 // character of the language's keycaps, any other key (Enter, the arrows, F1 ...), Transparent (the base
 // layer's key comes through), Nothing, or what it was when delivered (which may be a thumb key's
-// layer switch, the tap-dance Shift or a macro). Combos are never touched: through "&lpos" they send
-// whatever the layer holds.
+// layer switch, the tap-dance Shift or a macro). Beyond the keycaps it offers every other character the
+// language's computer layout types (src/data/charsets.ts). Combos are never touched: through "&lpos"
+// they send whatever the layer holds.
 import layoutKeyboard from '../data/layout/keyboard.json';
 import layoutUs from '../data/layout/us.json';
 import layoutDa from '../data/layout/da.json';
 import layoutHu from '../data/layout/hu.json';
+import layoutNo from '../data/layout/no.json';
 import { kpValue, keyName, keyValue, SPECIAL } from '../data/hid';
-import type { Lang, Slot } from '../data/keyboard';
+import { charset } from '../data/charsets';
+import type { Layout as Lang, Slot } from '../data/keyboard';
 
 export const LAYERS: Slot[] = ['base', 'blue', 'red', 'orange'];
 const LAYER_NAME = layoutKeyboard.layers.map((l) => l.name); // BASE, BLUE, RED, ORANGE
 const COLS = layoutKeyboard.cols;
 type LayoutFile = { layers: Record<Slot, string[][]>; legends: Record<Slot, Record<string, string>> };
-const files: Record<Lang, LayoutFile> = { us: layoutUs as LayoutFile, da: layoutDa as LayoutFile, hu: layoutHu as LayoutFile };
+const files: Record<Lang, LayoutFile> = {
+  us: layoutUs as LayoutFile, da: layoutDa as LayoutFile, no: layoutNo as LayoutFile, hu: layoutHu as LayoutFile,
+};
 
 /** Every physical key: the drawing's name for it (data-key), a name for people, and its matrix position. */
 export interface PhysKey {
@@ -36,10 +42,20 @@ export const keys: PhysKey[] = [
     return { id: b.site, name: `row ${Math.floor(k / 6) + 1}, column ${(k % 6) + 1}`, position: b.position };
   }),
   ...layoutKeyboard.other.map((o) => ({ id: o.id.replace('five-way-', 'five-'), name: OTHER_NAMES[o.id] ?? o.id, position: o.position })),
+  // Pressing the middle of the 5-way switch and pressing the knob: matrix positions 62 and 59 of the
+  // physical layout (zmk_2025, monotypist.dtsi), not in the layout files.
+  { id: 'five-press', name: '5-way middle press', position: 62 },
+  { id: 'knob', name: 'Knob press', position: 59 },
+  // Turning the knob taps the base layer's key at positions 70 and 71, which have no switch (zmk_2025,
+  // monotypist.keymap.dtsi, knob_turn): so the turns change like keys, the same on every layer.
+  { id: 'knob-up', name: 'Knob turned up', position: 70 },
+  { id: 'knob-down', name: 'Knob turned down', position: 71 },
   ...layoutKeyboard.thumbs.map((t) => ({ id: t.id, name: THUMB_NAMES[t.id] ?? t.id, position: t.position })),
 ];
 export const keyById = (id: string) => keys.find((k) => k.id === id);
 export const isThumb = (id: string) => id in THUMB_NAMES;
+/** The knob's turns: the firmware reads them from the base layer only. */
+export const isKnobTurn = (id: string) => id === 'knob-up' || id === 'knob-down';
 
 export const stockBinding = (lang: Lang, layer: Slot, position: number) => files[lang].layers[layer][Math.floor(position / COLS)][position % COLS];
 export const stockLegend = (lang: Lang, layer: Slot, position: number) => files[lang].legends[layer][position] ?? '';
@@ -95,8 +111,11 @@ export interface Choice {
   binding: string;
 }
 
-/** Every character the language's keycaps print, each once, in keycap order. */
+/** Every character the language's keycaps print, each once, in keycap order; then every other character
+ *  a computer set to that language types (src/data/charsets.ts), such as ½ on Danish. */
 export function choices(lang: Lang): Choice[] {
+  const cached = choiceCache.get(lang);
+  if (cached) return cached;
   const seen = new Map<number, Choice>();
   for (const layer of LAYERS) {
     for (const b of layoutKeyboard.block) {
@@ -107,8 +126,18 @@ export function choices(lang: Lang): Choice[] {
       seen.set(value, { label, value, binding });
     }
   }
-  return [...seen.values()];
+  const labels = new Set([...seen.values()].map((c) => c.label));
+  for (const c of charset(lang)) {
+    const value = kpValue(c.binding);
+    if (value === null || seen.has(value) || labels.has(c.char)) continue;
+    seen.set(value, { label: c.char, value, binding: c.binding });
+    labels.add(c.char);
+  }
+  const out = [...seen.values()];
+  choiceCache.set(lang, out);
+  return out;
 }
+const choiceCache = new Map<Lang, Choice[]>();
 
 /** Keys that type no character (Enter, the arrows, the modifiers, F1 to F12, media keys). */
 export const specials: Choice[] = SPECIAL.map(([name, label]) => ({ label, value: keyValue(name)!, binding: `&kp ${name}` }));
