@@ -12,7 +12,7 @@
 //   {hold Alt}  {let go Alt}  a key kept down across others      {{ and }}  the braces themselves
 // The characters are typed the way the keyboard's language makes them (the computer must use the same
 // keyboard language), so only the characters of that language's keycaps can be used.
-import { choices, specials } from './editor-model';
+import { choices, specials, modWords } from './editor-model';
 import { MOD } from '../data/hid';
 import type { Layout as Lang } from '../data/keyboard';
 
@@ -90,10 +90,15 @@ function charMap(lang: Lang) {
 const MOD_WORDS: Record<string, number> = {
   ctrl: MOD.LC, control: MOD.LC, shift: MOD.LS, alt: MOD.LA, option: MOD.LA, altgr: MOD.RA,
   win: MOD.LG, windows: MOD.LG, cmd: MOD.LG, command: MOD.LG, super: MOD.LG, meta: MOD.LG,
+  opt: MOD.LA, 'right option': MOD.RA, 'right opt': MOD.RA,
 };
-const MOD_NAME: [number, string][] = [[MOD.LC, 'Ctrl'], [MOD.LA, 'Alt'], [MOD.RA, 'AltGr'], [MOD.LG, 'Win'], [MOD.LS, 'Shift']];
-/** A modifier on its own as a key ("Alt" in {hold Alt}). */
-const MOD_KEY: Record<string, string> = { Ctrl: 'Ctrl', Shift: 'Shift', Alt: 'Alt', AltGr: 'AltGr', Win: 'Win / Cmd' };
+/** The modifiers in the order a shortcut names them, with the chosen computer's words ("Win" or "Cmd"). */
+const modNames = (): [number, string][] => {
+  const w = modWords();
+  return [[MOD.LC, w.LC], [MOD.LA, w.LA], [MOD.RA, w.RA], [MOD.LG, w.LG], [MOD.LS, w.LS]];
+};
+/** A modifier on its own as a key ("Alt" in {hold Alt}): its key, by modifier bit. */
+const MOD_KEY: Record<number, string> = { [MOD.LC]: '&kp LCTRL', [MOD.LS]: '&kp LSHFT', [MOD.LA]: '&kp LALT', [MOD.RA]: '&kp RALT', [MOD.LG]: '&kp LGUI' };
 
 function keyNamed(lang: Lang, name: string): number | null {
   const n = name.trim();
@@ -101,10 +106,7 @@ function keyNamed(lang: Lang, name: string): number | null {
   const sp = specials.find((s) => s.label.toLowerCase() === lower || s.label.split(' / ').some((x) => x.toLowerCase() === lower));
   if (sp) return sp.value;
   const word = Object.keys(MOD_WORDS).find((w) => w === lower);
-  if (word) {
-    const label = MOD_NAME.find(([bit]) => bit === MOD_WORDS[word])![1];
-    return specials.find((s) => s.label === MOD_KEY[label])?.value ?? null;
-  }
+  if (word) return specials.find((s) => s.binding === MOD_KEY[MOD_WORDS[word]])?.value ?? null;
   if ([...n].length === 1) return charMap(lang).get(LETTER(n) ? n.toLowerCase() : n) ?? null;
   return null;
 }
@@ -190,9 +192,11 @@ function backMap(lang: Lang) {
 function keyWords(lang: Lang, value: number, back = backMap(lang)): string {
   const plain = (value & 0xffffff) >>> 0;
   const mods = modsOf(value);
-  const words = MOD_NAME.filter(([bit]) => mods & bit).map(([, w]) => w);
+  const names = modNames();
+  const words = names.filter(([bit]) => mods & bit).map(([, w]) => w);
   const sp = specials.find((s) => s.value === plain);
-  const modKey = sp && Object.entries(MOD_KEY).find(([, label]) => label === sp.label)?.[0];
+  const modBit = sp && Object.entries(MOD_KEY).find(([, binding]) => binding === sp.binding)?.[0];
+  const modKey = modBit ? names.find(([bit]) => bit === Number(modBit))?.[1] : undefined;
   let key = modKey ?? sp?.label.split(' / ')[0];
   if (!key) {
     const c = back.get(plain) ?? back.get(withMods(plain, mods & MOD.LS));

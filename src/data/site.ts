@@ -69,13 +69,6 @@ export const ownersMenu: MenuCard[] = [
     image: '/img/practice/editor-520.webp',
     alt: 'The layout editor: the keyboard drawing beside the button that connects the keyboard',
   },
-  {
-    href: '/firmware/',
-    label: 'Firmware',
-    line: 'The files to copy onto the keyboard',
-    image: '/img/product/reset-context.webp',
-    alt: 'MonoTypist from the front left, with the reset button in its right side wall',
-  },
 ];
 
 // The nav, in order: the keyboard for those who do not know it yet, the tools for those who have one, the
@@ -86,7 +79,7 @@ export const mainNav: (NavLink & { menu?: MenuCard[] })[] = [
   { href: '#questions', label: 'Questions' },
 ];
 
-// Two footer columns of four links: on a phone they stand side by side and the footer stays one screen.
+// Two footer columns of links: on a phone they stand side by side and the footer stays one screen.
 export const footerNav: { title: string; links: NavLink[] }[] = [
   {
     title: 'Keyboard',
@@ -103,7 +96,6 @@ export const footerNav: { title: string; links: NavLink[] }[] = [
       { href: '/learn/', label: 'Typing course' },
       { href: '/test/', label: 'Speed test' },
       { href: '/editor/', label: 'Layout editor' },
-      { href: '/firmware/', label: 'Firmware' },
     ],
   },
 ];

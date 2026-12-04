@@ -44,6 +44,22 @@ const padPoints = [
 const [kx, ky] = [n(knob.x * U), n(knob.y * U)];
 const kr = CAP / 2;
 const ki = n(kr * 0.66);
+// The turn arrows run on a circle midway through the ring. Angles in degrees, 0 = right, negative = up.
+const ka = (kr + ki) / 2;
+const at = (deg: number, r = ka) => [n(kx + r * Math.cos((deg * Math.PI) / 180)), n(ky + r * Math.sin((deg * Math.PI) / 180))];
+/** An arc from angle a to angle b, the short way round. */
+const arc = (a: number, b: number) => {
+  const [x1, y1] = at(a);
+  const [x2, y2] = at(b);
+  return `M${x1} ${y1}A${n(ka)} ${n(ka)} 0 0 ${b > a ? 1 : 0} ${x2} ${y2}`;
+};
+/** An arrowhead at angle a, pointing along the circle: dir -1 anticlockwise, 1 clockwise. */
+const head = (a: number, dir: number) => {
+  const [tx, ty] = at(a + dir * 14); // the tip, a little beyond the arc's end
+  const [ox, oy] = at(a, ka + 4.5);
+  const [ix, iy] = at(a, ka - 4.5);
+  return `M${tx} ${ty}L${ox} ${oy}L${ix} ${iy}Z`;
+};
 const arm = fiveWay.arm * U;
 const fiveDirs = [
   { id: 'five-up', dx: 0, dy: -1 }, { id: 'five-down', dx: 0, dy: 1 }, { id: 'five-left', dx: -1, dy: 0 }, { id: 'five-right', dx: 1, dy: 0 },
@@ -60,7 +76,11 @@ const cross = `M${n(fiveWay.x * U - arm / 2)} ${n(fiveWay.y * U - arm * 1.5)}h${
       it sends as delivered), a mark above and below for turning it up and down. */}
   <circle class="kb-knob" cx={kx} cy={ky} r={kr}></circle>
   <circle class="kb-knob__top" cx={kx} cy={ky} r={ki}></circle>
-  <path class="kb-knob__turn" d={`M${kx} ${n(ky - kr + 3)}l4 5h-8z M${kx} ${n(ky + kr - 3)}l4 -5h-8z`}></path>
+  {/* Curved arrows on the ring: over the top, anticlockwise (a turn up); along the bottom, clockwise (a turn down). */}
+  <path class="kb-knob__arrow" d={arc(-35, -145)}></path>
+  <path class="kb-knob__head" d={head(-145, -1)}></path>
+  <path class="kb-knob__arrow" d={arc(35, 145)}></path>
+  <path class="kb-knob__head" d={head(145, 1)}></path>
   <text class="kb-word kb-knob__word" x={kx} y={n(ky + 4)}>WIN</text>
   {/* Pressing the knob and turning it up or down, as areas a page can mark or click (the layout editor). */}
   <circle class="kb-hit" data-key="knob" cx={kx} cy={ky} r={ki}></circle>
@@ -128,7 +148,8 @@ const cross = `M${n(fiveWay.x * U - arm / 2)} ${n(fiveWay.y * U - arm * 1.5)}h${
   .kb-pad { fill: color-mix(in oklab, var(--kb-house) 86%, #fff); stroke: rgb(255 255 255 / 0.3); stroke-width: 1.5; }
   .kb-knob { fill: #a9a7a5; }
   .kb-knob__top, .kb-five { fill: #cfcdcb; }
-  .kb-knob__turn { fill: #e6e4e2; }
+  .kb-knob__arrow { fill: none; stroke: #f4f3f2; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+  .kb-knob__head { fill: #f4f3f2; pointer-events: none; }
   .kb-knob__word { font-size: 10px; fill: var(--ink); pointer-events: none; }
   .kb-five { stroke: #cfcdcb; stroke-width: 4; stroke-linejoin: round; }
   .kb-key { color: var(--ink); transition: transform 90ms ease-out; }

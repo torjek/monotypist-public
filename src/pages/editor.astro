@@ -28,7 +28,24 @@ const layers = [
             <div class="tabs" role="tablist" aria-label="Legends" data-pick="lang">
               {layouts.map((l, i) => <button class="tab" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-value={l.id}>{l.name}</button>)}
             </div>
+            {/* The computer the keyboard is used with: a Mac takes Cmd and its own shortcuts. */}
+            <div class="ed-os">
+              <span class="t-small ed-os__label" id="ed-os-label">Computer:</span>
+              <div class="tabs" role="tablist" aria-labelledby="ed-os-label" data-pick="computer">
+                <button class="tab" type="button" role="tab" aria-selected="true" data-value="win">Windows</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-value="mac">Mac</button>
+              </div>
+            </div>
           </div>
+          <p class="t-small ed-mac-note" data-ed-mac-note hidden>
+            On a Mac, the CTRL key is Cmd and the knob's press is Control; M1 opens Spotlight, M2 emoji and
+            M3 takes a screenshot of an area.{' '}
+            <span data-ed-mac-lang="da">Danish symbols are sent where Apple's layout has them; ¤ has no key on a
+            Mac. £ and µ are not confirmed yet: try them on your Mac and change them if they come out wrong.</span>
+            <span data-ed-mac-lang="no">Apple's Norwegian layout puts some of the symbols Windows types with
+            AltGr (such as @ £ $ € &#123;&#125; [] | \ ~ µ) on other keys: try them on your Mac and change any
+            that come out wrong.</span>
+          </p>
 
           <div class="ed-body">
             <div class="ed-kb" data-ed-frame data-layer="base">
@@ -61,7 +78,7 @@ const layers = [
                 <button class="btn btn--primary ed-switch" type="button" data-ed-action="switch" hidden></button>
                 <p class="t-small ed-fw" data-ed-fw hidden>
                   This keyboard runs older firmware: macros and some keys are not available, and switching language may not work fully.
-                  <a class="link" href="/firmware/">Update the firmware</a>.
+                  Contact MonoTypist for an update.
                 </p>
               </div>
               <p class="ed-status" role="status" data-ed-status></p>
@@ -186,6 +203,9 @@ const layers = [
     .ed { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--s-4); padding: var(--s-4); }
     .ed::before { display: none; }
     .ed-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); }
+    .ed-os { display: flex; align-items: center; gap: var(--s-2); }
+    .ed-os__label { font-weight: 500; color: var(--muted); }
+    .ed-mac-note { margin: 0; max-width: 80ch; }
     .ed-body { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 1024px) {
       .ed-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }

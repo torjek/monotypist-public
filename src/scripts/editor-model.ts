@@ -15,7 +15,7 @@ import layoutDa from '../data/layout/da.json';
 import layoutHu from '../data/layout/hu.json';
 import layoutNo from '../data/layout/no.json';
 import { kpValue, keyName, keyValue, SPECIAL } from '../data/hid';
-import { charset } from '../data/charsets';
+import { charset, hasMacTable } from '../data/charsets';
 import type { Layout as Lang, Slot } from '../data/keyboard';
 
 export const LAYERS: Slot[] = ['base', 'blue', 'red', 'orange'];
@@ -57,7 +57,63 @@ export const isThumb = (id: string) => id in THUMB_NAMES;
 /** The knob's turns: the firmware reads them from the base layer only. */
 export const isKnobTurn = (id: string) => id === 'knob-up' || id === 'knob-down';
 
-export const stockBinding = (lang: Lang, layer: Slot, position: number) => files[lang].layers[layer][Math.floor(position / COLS)][position % COLS];
+// ---- the computer the keyboard is used with ----
+// A Mac reads the same keys, but its shortcuts use Cmd (the key Windows calls Win) and its own key
+// combinations, so "as delivered" differs on a few base-layer keys. Letters and the English symbols
+// are the same on both. (Apple's Danish and Norwegian layouts put some AltGr symbols elsewhere; they
+// are not mapped here yet.)
+export type Computer = 'win' | 'mac';
+let computer: Computer = 'win';
+export const getComputer = () => computer;
+/** The base layer's keys that differ on a Mac, by matrix position. */
+const MAC_BASE: Record<number, string> = {
+  1: '&kp LG(SPACE)', // M1: Spotlight (Windows: the Calculator key)
+  2: '&kp LC(LG(SPACE))', // M2: emoji and symbols (Windows: Win+.)
+  3: '&kp LS(LG(N4))', // M3: a screenshot of an area (Windows: Win+Shift+S)
+  57: '&kp LGUI', // the CTRL key: Cmd, which Mac shortcuts use (Windows: Ctrl)
+  59: '&kp LCTRL', // the knob's press: Control (Windows: Win)
+};
+/** Modifier names: Windows words, or the Mac's. */
+export const modWords = () => (computer === 'mac'
+  ? { LC: 'Ctrl', LS: 'Shift', LA: 'Option', RA: 'Right Option', LG: 'Cmd' }
+  : { LC: 'Ctrl', LS: 'Shift', LA: 'Alt', RA: 'AltGr', LG: 'Win' });
+const MAC_SPECIAL: Record<string, string> = { 'Win / Cmd': 'Cmd', Alt: 'Option', AltGr: 'Right Option', 'Right Win / Cmd': 'Right Cmd' };
+export function setComputer(c: Computer) {
+  computer = c;
+  choiceCache.clear();
+  for (const s of specials) s.label = (c === 'mac' && MAC_SPECIAL[s.winLabel]) || s.winLabel;
+}
+
+/** A Windows key code -> the one that types the same character on a Mac. A character whose place on the
+ *  Mac is not known keeps its key code, unless that code is known to type something else there. */
+const macCode = new Map<Lang, (binding: string) => string>();
+function toMac(lang: Lang, binding: string): string {
+  if (!hasMacTable(lang)) return binding;
+  let f = macCode.get(lang);
+  if (!f) {
+    const winChar = new Map(charset(lang, 'win').map((c) => [kpValue(c.binding), c.char]));
+    const macChars = charset(lang, 'mac');
+    const macByChar = new Map(macChars.map((c) => [c.char, c.binding]));
+    const macChar = new Map(macChars.map((c) => [kpValue(c.binding), c.char]));
+    f = (b: string) => {
+      const value = kpValue(b);
+      const ch = value === null ? undefined : winChar.get(value);
+      if (ch === undefined) return b; // not a character (a letter key's code, a keypad digit, a shortcut ...)
+      const there = macByChar.get(ch);
+      if (there) return there;
+      const other = macChar.get(value!);
+      return other !== undefined && other !== ch ? '&none' : b;
+    };
+    macCode.set(lang, f);
+  }
+  return f(binding);
+}
+
+export const stockBinding = (lang: Lang, layer: Slot, position: number) => {
+  const b = files[lang].layers[layer][Math.floor(position / COLS)][position % COLS];
+  if (computer !== 'mac') return b;
+  return (layer === 'base' && MAC_BASE[position]) || toMac(lang, b);
+};
 export const stockLegend = (lang: Lang, layer: Slot, position: number) => files[lang].legends[layer][position] ?? '';
 
 // ---- bindings in the firmware's words ----
@@ -127,7 +183,7 @@ export function choices(lang: Lang): Choice[] {
     }
   }
   const labels = new Set([...seen.values()].map((c) => c.label));
-  for (const c of charset(lang)) {
+  for (const c of charset(lang, computer)) {
     const value = kpValue(c.binding);
     if (value === null || seen.has(value) || labels.has(c.char)) continue;
     seen.set(value, { label: c.char, value, binding: c.binding });
@@ -140,7 +196,7 @@ export function choices(lang: Lang): Choice[] {
 const choiceCache = new Map<Lang, Choice[]>();
 
 /** Keys that type no character (Enter, the arrows, the modifiers, F1 to F12, media keys). */
-export const specials: Choice[] = SPECIAL.map(([name, label]) => ({ label, value: keyValue(name)!, binding: `&kp ${name}` }));
+export const specials: (Choice & { winLabel: string })[] = SPECIAL.map(([name, label]) => ({ label, winLabel: label, value: keyValue(name)!, binding: `&kp ${name}` }));
 
 /** How a key code reads: its legend in this language, its name, or the key and its modifiers in words. */
 export function keyText(lang: Lang, value: number): string {
@@ -153,7 +209,8 @@ export function keyText(lang: Lang, value: number): string {
   const mods: string[] = [];
   let rest = name;
   for (let m = rest.match(/^(L[CSAG]|R[CSAG])\((.*)\)$/); m; m = rest.match(/^(L[CSAG]|R[CSAG])\((.*)\)$/)) {
-    mods.push({ LC: 'Ctrl', RC: 'Ctrl', LS: 'Shift', RS: 'Shift', LA: 'Alt', RA: 'AltGr', LG: 'Win', RG: 'Win' }[m[1]]!);
+    const w = modWords();
+    mods.push({ LC: w.LC, RC: w.LC, LS: w.LS, RS: w.LS, LA: w.LA, RA: w.RA, LG: w.LG, RG: w.LG }[m[1]]!);
     rest = m[2];
   }
   const inner = keyValue(rest);

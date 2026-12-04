@@ -6,8 +6,9 @@ import { loadPrefs, savePrefs, choose, onChoice, read as readStore, write as wri
 import { layouts, keycapsOf, type Layout as Lang } from '../data/keyboard';
 import {
   LAYERS, keys, keyById, isThumb, isKnobTurn, NAMED, parse, legendText, same, choices, specials, stock, stockBinding, stockLegend,
-  exportLayout, importLayout, type Parsed, type PhysKey, type Choice,
+  exportLayout, importLayout, setComputer, getComputer, modWords, type Parsed, type PhysKey, type Choice, type Computer,
 } from './editor-model';
+import { keyName } from '../data/hid';
 import { connectKeyboard, simulated, webSerial, type Device, type Binding, type DeviceLayer } from './studio';
 import { SLOTS, readMacros, writeMacros, room, parseLine, formatLine, previewPieces } from './macros';
 
@@ -53,6 +54,15 @@ if (root) {
   const kept = readStore<string>(EDITOR_LANG, '');
   let lang: Lang = layouts.find((l) => l.id === kept && l.keycaps === prefs.lang)?.id ?? prefs.lang; // the language picked above the drawing
   let held: Lang | null = null; // the language whose layout the keyboard holds (most keys alike)
+  let heldOn: Computer | null = null; // and the computer it is set up for
+  // The computer, Windows or Mac, remembered by the editor.
+  const EDITOR_OS = 'monotypist.editor-os';
+  const computerList = $('[data-pick="computer"]');
+  const macNote = $('[data-ed-mac-note]');
+  const macLangNotes = root.querySelectorAll<HTMLElement>('[data-ed-mac-lang]');
+  setComputer(readStore<string>(EDITOR_OS, 'win') === 'mac' ? 'mac' : 'win');
+  const onMac = () => getComputer() === 'mac';
+  const computerName = (c: Computer) => (c === 'mac' ? 'a Mac' : 'Windows');
   let layer = 0; // index into LAYERS
   let device: Device | null = null;
   let current: Binding[][] = []; // per layer index, every matrix position
@@ -98,6 +108,19 @@ if (root) {
   // ---- the drawing ----
   function paint() {
     drawing.relabel(keycapsOf(lang));
+    // CTRL, ALT and the knob's press say which modifier they send on this computer (Cmd on a Mac).
+    const capWords: Record<string, string> = onMac()
+      ? { LCTRL: 'CTRL', LALT: 'OPT', LGUI: 'CMD', RALT: 'OPT', LSHFT: 'SHIFT' }
+      : { LCTRL: 'CTRL', LALT: 'ALT', LGUI: 'WIN', RALT: 'ALTGR', LSHFT: 'SHIFT' };
+    for (const [id, sel, plain] of [['ctrl', '[data-key="ctrl"] .kb-word', 'CTRL'], ['alt', '[data-key="alt"] .kb-word', 'ALT'], ['knob', '.kb-knob__word', 'WIN']]) {
+      const el = frame.querySelector(sel);
+      const key = keyById(id);
+      if (!el || !key) continue;
+      const p = now(0, key.position) ?? stockAt(0, key.position);
+      el.textContent = (p.kind === 'kp' && capWords[keyName(p.value)]) || plain;
+    }
+    macNote.hidden = !onMac();
+    macLangNotes.forEach((n) => (n.hidden = n.dataset.edMacLang !== lang));
     frame.dataset.layer = LAYERS[layer];
     for (const key of keys) {
       const el = frame.querySelector(`[data-key="${key.id}"]`);
@@ -124,10 +147,13 @@ if (root) {
     paintMacros();
     const nameOfLang = (l: Lang) => layouts.find((x) => x.id === l)!.name;
     langNow.textContent = held
-      ? `The keyboard types ${nameOfLang(held)}. ${version ? `(Firmware version ${version})` : '(Older firmware)'}${held !== lang ? ` The drawing shows ${nameOfLang(lang)}.` : ''}`
+      ? `The keyboard types ${nameOfLang(held)}, set up for ${computerName(heldOn ?? 'win')}. ${version ? `(Firmware version ${version})` : '(Older firmware)'}${held !== lang ? ` The drawing shows ${nameOfLang(lang)}.` : ''}`
       : '';
-    switchBtn.hidden = !held || held === lang;
-    switchBtn.textContent = `Switch the keyboard to ${nameOfLang(lang)}`;
+    const otherOs = !!heldOn && heldOn !== getComputer();
+    switchBtn.hidden = !held || (held === lang && !otherOs);
+    switchBtn.textContent = held !== lang
+      ? `Switch the keyboard to ${nameOfLang(lang)}${otherOs ? ` for ${computerName(getComputer())}` : ''}`
+      : `Set the keyboard up for ${computerName(getComputer())}`;
     switchBtn.disabled = busy;
     paintPanel();
   }
@@ -208,7 +234,7 @@ if (root) {
       if (!byLabel.has(c.label) || isNow(q) || same(q, st)) byLabel.set(c.label, c);
     }
     const order = new Intl.Collator(lang === 'us' ? 'en' : lang);
-    const dead = deadKeys(lang);
+    const dead = deadKeys(lang, getComputer());
     const chars = [...byLabel.values()];
     const letters = chars.filter((c) => isLetter(c.label)).sort((a, b) => order.compare(a.label, b.label));
     const digits = chars.filter((c) => /^\d$/.test(c.label)).sort((a, b) => Number(a.label) - Number(b.label));
@@ -365,33 +391,52 @@ if (root) {
       }
       if (n) { dirty = true; say(`${n === 1 ? 'The key works' : `${n} keys work`} the new way now. Save to keep ${n === 1 ? 'it' : 'them'} after unplugging.`); }
       else if (!refused) say('Nothing to change.');
-      if (refused) say(`${refused} key${refused === 1 ? '' : 's'} could not be set: the keyboard's firmware does not offer what ${refused === 1 ? 'it needs' : 'they need'}. Flash the current firmware from the Firmware page.`, 'error');
+      if (refused) say(`${refused} key${refused === 1 ? '' : 's'} could not be set: the keyboard's firmware does not offer what ${refused === 1 ? 'it needs' : 'they need'}. Contact MonoTypist for a firmware update.`, 'error');
       out = refused;
     });
     return out;
   }
-  // Which language the keyboard holds: the one whose delivered layout matches most keys.
-  function guessLang(): Lang {
-    let best: Lang = lang;
+  // Which language and computer the keyboard is set up for: the delivered layout that matches most keys.
+  // The computer picked now is tried first, so it wins a tie.
+  function guess(): { lang: Lang; on: Computer } {
+    const was = getComputer();
+    let best = { lang, on: was };
     let bestScore = -1;
-    for (const { id } of layouts) {
-      const score = stock(id).filter(([li, key, p]) => { const q = now(li, key.position); return !!q && same(q, p); }).length;
-      if (score > bestScore) { best = id; bestScore = score; }
+    for (const on of [was, was === 'win' ? 'mac' : 'win'] as Computer[]) {
+      setComputer(on);
+      for (const { id } of layouts) {
+        const score = stock(id).filter(([li, key, p]) => { const q = now(li, key.position); return !!q && same(q, p); }).length;
+        if (score > bestScore) { best = { lang: id, on }; bestScore = score; }
+      }
     }
+    setComputer(was);
     return best;
+  }
+  function useComputer(c: Computer) {
+    setComputer(c);
+    writeStore(EDITOR_OS, c);
+    choose(computerList, c);
+    labelModButtons();
+    fillShortcutKeys();
   }
 
   async function connect() {
     await run('Connecting', async () => {
       if (sim && layouts.some((l) => l.id === sim)) {
+        // "?sim=da&os=mac": a simulated keyboard set up for a Mac
+        const was = getComputer();
+        setComputer(new URLSearchParams(location.search).get('os') === 'mac' ? 'mac' : 'win');
         device = simDevice(sim as Lang);
+        setComputer(was);
       } else {
         say(''); // the steps above the button already say what to do in the browser's list
         device = await connectKeyboard();
       }
       device.onLost = () => { device = null; current = []; picked = null; dirty = false; held = null; storage = null; version = null; macrosDirty = false; say('The keyboard was unplugged. Plug it in and click Connect.', 'error'); paint(); };
       await reload();
-      held = lang = guessLang();
+      ({ lang: held, on: heldOn } = guess());
+      lang = held;
+      useComputer(heldOn);
       version = [...device.behaviors.keys()].map((n) => n.match(/^MonoTypist firmware (\d+(?:\.\d+)*)$/)?.[1]).find((v) => v) ?? null;
       readStorage();
       choose(langList, lang);
@@ -460,6 +505,12 @@ if (root) {
   });
   choose(langList, lang);
   choose(layerList, LAYERS[layer]);
+  choose(computerList, getComputer());
+  onChoice(computerList, (v) => {
+    useComputer(v === 'mac' ? 'mac' : 'win');
+    if (storage && !macrosDirty) readStorage(); // the macros' key names follow the computer (Win or Cmd)
+    paint();
+  });
   onChoice(langList, (v) => { lang = v as Lang; prefs.lang = keycapsOf(lang); savePrefs(prefs); writeStore(EDITOR_LANG, lang); paint(); });
   onChoice(layerList, (v) => { layer = LAYERS.indexOf(v as (typeof LAYERS)[number]); paint(); });
 
@@ -481,14 +532,15 @@ if (root) {
     }
     if (act === 'discard') run('Discarding', async () => { await device!.discard(); await reload(); readStorage(); dirty = false; say('Back to what was last saved on the keyboard.'); });
     if (act === 'restore' || act === 'switch') (async () => {
-      const name = layouts.find((l) => l.id === lang)!.name;
+      const name = layouts.find((l) => l.id === lang)!.name + (onMac() ? ' on a Mac' : '');
       const was = held;
+      const wasOn = heldOn;
       const warn = 'This is going to overwrite your current settings. Make sure to export the configuration first, if you would like to use it again in the future.';
       if (!confirm(act === 'switch' ? `Switch the keyboard to ${name}? ${warn}` : `Put every key back as delivered for ${name}? ${warn}`)) return;
       // the whole layout of the picked language, saved straight away: it needs no second look
       const refused = await write(stock(lang).map(([li, key, p]) => [li, key.position, p]));
       if (refused === null) return;
-      held = guessLang();
+      ({ lang: held, on: heldOn } = guess());
       let macroNote = '';
       if (fwCurrent() && storage && lines.some((l) => l)) {
         const numbers = macroNumbers();
@@ -498,7 +550,7 @@ if (root) {
       if (dirty) await run('Saving', async () => { await device!.save(); dirty = false; });
       paint();
       if (dirty || refused) return; // the error is shown
-      say((was !== lang
+      say((was !== lang || wasOn !== heldOn
         ? `The keyboard types ${name} now, saved on it. Set your computer's keyboard language to ${name} too: the keyboard sends keys, and the computer reads them with its own layout.`
         : `Every key is back as delivered for ${name}, saved on the keyboard.`) + macroNote, macroNote ? 'error' : 'info');
     })();
@@ -534,15 +586,29 @@ if (root) {
   addEventListener('beforeunload', (e) => { if (dirty || macrosDirty) e.preventDefault(); });
 
   // the macro tools: keys and pauses put into the macro last typed in, and the shortcut builder
+  const scKey = $<HTMLSelectElement>('[data-ed-sc-key]');
+  const modButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-ed-sc-mod]')];
+  /** The modifier buttons in the computer's words (Win or Cmd, Alt or Option). */
+  function labelModButtons() {
+    const w = modWords();
+    const code: Record<string, keyof typeof w> = { Ctrl: 'LC', Shift: 'LS', Alt: 'LA', AltGr: 'RA', Win: 'LG' };
+    modButtons.forEach((b) => (b.textContent = w[code[b.dataset.edScMod!]]));
+  }
+  /** The keys a shortcut can end in: letters, digits and the keys that type no character, but not the modifiers. */
+  function fillShortcutKeys() {
+    const had = scKey.value;
+    const mods = ['&kp LSHFT', '&kp LCTRL', '&kp LALT', '&kp LGUI', '&kp RALT'];
+    const names = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'1234567890', ...specials.filter((s) => !mods.includes(s.binding)).map((s) => s.label.split(' / ')[0])];
+    scKey.replaceChildren(...[...new Set(names)].map((n) => { const o = document.createElement('option'); o.value = o.textContent = n; return o; }));
+    if (had && names.includes(had)) scKey.value = had;
+  }
   buildMacroRows();
   root.querySelectorAll<HTMLButtonElement>('[data-ed-token]').forEach((b) => b.addEventListener('click', () => insertToken(b.dataset.edToken!)));
-  const scKey = $<HTMLSelectElement>('[data-ed-sc-key]');
-  const keyNames = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'1234567890', ...specials.map((s) => s.label.split(' / ')[0]).filter((n) => !['Shift', 'Ctrl', 'Alt', 'Win', 'AltGr'].includes(n))];
-  for (const n of [...new Set(keyNames)]) { const o = document.createElement('option'); o.value = o.textContent = n; scKey.append(o); }
-  const modButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-ed-sc-mod]')];
   modButtons.forEach((b) => b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))));
+  labelModButtons();
+  fillShortcutKeys();
   $('[data-ed-sc-add]').addEventListener('click', () => {
-    const mods = modButtons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.edScMod!);
+    const mods = modButtons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent!.trim());
     const mode = $<HTMLSelectElement>('[data-ed-sc-mode]').value;
     const keyName = mode === 'tap' ? scKey.value : (mods[0] ?? scKey.value);
     insertToken(mode === 'tap' ? `{${[...mods, scKey.value].join('+')}}` : `{${mode} ${keyName}}`);

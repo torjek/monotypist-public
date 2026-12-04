@@ -82,7 +82,7 @@ export async function connectKeyboard(): Promise<Device> {
     const info = await call({ core: { getDeviceInfo: true } });
     const lock = await call({ core: { getLockState: true } });
     if (lock.core?.getLockState === 0) {
-      throw new StudioError('The keyboard is locked. MonoTypist firmware ships unlocked: flash the current firmware from the Firmware page.');
+      throw new StudioError('The keyboard is locked. MonoTypist firmware ships unlocked: contact MonoTypist for a firmware update.');
     }
     const behaviors = new Map<string, number>();
     for (const id of (await call({ behaviors: { listAllBehaviors: true } })).behaviors?.listAllBehaviors?.behaviors ?? []) {
